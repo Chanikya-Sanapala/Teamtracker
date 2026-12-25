@@ -471,6 +471,11 @@ async function runGoalsAI() {
 // ════════════════════════════════════════════════════════════════════════════
 
 // ── BOOT ───────────────────────────────────────────
+// Initialize form states whose factory functions live in later classic scripts
+if (typeof blankGmedForm === "function" && !gmedForm) gmedForm = blankGmedForm();
+if (typeof blankGscForm === "function" && !gscForm)   gscForm  = blankGscForm();
+if (typeof blankCAPAForm === "function" && !capaForm) capaForm = blankCAPAForm();
+
 (async function(){
   const session = getSession();
   if(session && session.username) {

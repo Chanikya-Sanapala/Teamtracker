@@ -85,7 +85,7 @@ let currentAgendaEditId = "";
 let gmedRecords      = [];
 let gmedFilter       = { emp:"all", section:"all", search:"", from:"", to:"", from_display:"", to_display:"" };
 let currentGmedEditId = "";
-let gmedForm         = blankGmedForm();
+let gmedForm         = null; // initialized after all modules load (19-my-goals.js)
 let gmedPdfBusy      = false;
 let gmedTab          = "agenda";      // "agenda" | "scorecard"
 let gmedLoadError    = "";
@@ -96,7 +96,7 @@ let todoLoadError    = "";
 let gscRecords       = [];
 let gscLoadError     = "";
 let currentGscEditId = "";
-let gscForm          = blankGscForm();
+let gscForm          = null; // initialized after all modules load (19-my-goals.js)
 // ── SUMMARY OF PRACTICES / PEOPLE ─────────────────────────────────────────
 let gmedSumRows      = [];
 let gmedSumDate      = "";
@@ -110,7 +110,7 @@ let appealForm    = blankAppealForm();
 let capaRecords   = [];
 let capaFilter    = { emp:"all", category:"all", avoidable:"all", search:"", from:"", to:"", from_display:"", to_display:"" };
 let capaEditId    = "";
-let capaForm      = blankCAPAForm();
+let capaForm      = null; // initialized after all modules load (19-my-goals.js)
 let csvFromDisplay = "";
 let csvToDisplay = "";
 

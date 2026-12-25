@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Team EGO — Utilization Tracker</title>
+<link rel="stylesheet" href="./css/styles.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="./js/00-pdf-worker.js"></script>
+</head>
+<body>
+
+<div id="login-screen" style="display:none;">
+  <div class="login-box">
+    <div class="login-brand">Team EGO</div>
+    <div class="login-title">Utilization Tracker</div>
+    <div class="login-sub">Sign in to access your workspace</div>
+    <div style="background:#F59E0B11;border:1px solid #F59E0B33;border-radius:8px;padding:10px 12px;margin-bottom:4px;font-size:10px;color:#F59E0B;line-height:1.6;">
+      🔒 <strong>Authorized Users Only.</strong> This system may contain sensitive business data. Unauthorized access is prohibited. Do not share your credentials.
+    </div>
+    <label class="login-lbl">Username</label>
+    <input class="login-inp" id="login-username" type="text" placeholder="Enter your username" autocomplete="username" onkeydown="if(event.key==='Enter')document.getElementById('login-password').focus()"/>
+    <label class="login-lbl">Password</label>
+    <input class="login-inp" id="login-password" type="password" placeholder="Enter your password" autocomplete="current-password" onkeydown="if(event.key==='Enter')submitLogin()"/>
+    <button class="login-btn" id="login-btn" onclick="submitLogin()">Sign In</button>
+    <div class="login-err" id="login-err"></div>
+  </div>
+</div>
+
+<div id="loading-screen">
+  <div class="spinner"></div>
+  <div>Loading Team EGO...</div>
+</div>
+
+<!-- Session timeout warning -->
+<div id="session-warning" style="display:none;position:fixed;top:0;left:0;right:0;z-index:99999;background:#F59E0B;padding:10px 20px;align-items:center;justify-content:space-between;gap:12px;">
+  <span style="font-size:13px;font-weight:700;color:#1C1917;">⚠️ Your session will expire in 1 minute due to inactivity.</span>
+  <button onclick="resetInactivityTimer()" style="background:#1C1917;border:none;border-radius:6px;padding:6px 14px;color:#F59E0B;font-size:12px;font-weight:700;cursor:pointer;">Stay Signed In</button>
+</div>
+
+<div id="app-screen">
+  <div class="layout">
+    <div class="sidebar">
+      <div class="sb-head">
+        <div class="sb-brand">Team EGO</div>
+        <div class="sb-title">Utilization Tracker</div>
+        <div class="sb-meta"><span class="live-dot"></span> Live · Real-time sync</div>
+      </div>
+      <div class="sb-list">
+
+        <!-- EMPLOYEES -->
+        <div class="sec-lbl">TEAM MEMBERS</div>
+        <div id="emp-list"></div>
+        <div class="add-box">
+          <input class="sinp" id="new-emp" placeholder="Add employee name..." onkeydown="if(event.key==='Enter')addEmp()"/>
+          <button class="btn-add" onclick="addEmp()">+ Add Employee</button>
+        </div>
+
+        <!-- NAV -->
+        <div class="sb-divider"></div>
+        <div class="sec-lbl">OVERVIEW</div>
+        <button class="nav-btn" id="nav-home" onclick="switchView('home')">🏠 Home</button>
+
+        <div class="sb-divider"></div>
+        <div class="sec-lbl">MY WORKSPACE</div>
+        <button class="nav-btn" id="nav-log"     onclick="switchView('log')">📝 Log Time</button>
+        <button class="nav-btn" id="nav-history" onclick="switchView('history')">📅 History</button>
+        <button class="nav-btn" id="nav-goals"   onclick="switchView('goals')">📈 My Goals</button>
+
+        <div class="sb-divider"></div>
+        <div class="sec-lbl">TRACKERS</div>
+        <button class="nav-btn" id="nav-issues"  onclick="switchView('issues')">🎯 Issue Tracker</button>
+        <button class="nav-btn" id="nav-audits"  onclick="switchView('audits')">🛡 Audit Tracker</button>
+        <button class="nav-btn" id="nav-agenda"  onclick="switchView('agenda')">🗓 CA Agenda</button>
+        <button class="nav-btn" id="nav-gmed"    onclick="switchView('gmed')">🏛 GMED Agenda</button>
+        <button class="nav-btn" id="nav-appeals" onclick="switchView('appeals')">⚖️ Appeal Tracker</button>
+
+        <button class="nav-btn" id="nav-evbv" onclick="switchView('evbv')">✅ EB &amp; Auth QA</button>
+        <button class="nav-btn" id="nav-paudit" onclick="switchView('paudit')">🏥 Practice Audit</button>
+        <button class="nav-btn" id="nav-capa" onclick="switchView('capa')">🔬 CAPA Tracker</button>
+
+        <div class="sb-divider"></div>
+        <div class="sec-lbl">PRODUCTIVITY</div>
+        <button class="nav-btn" id="nav-todo" onclick="switchView('todo')">✅ To-Do List</button>
+
+        <div class="sb-divider"></div>
+        <div class="sec-lbl">ANALYTICS</div>
+        <button class="nav-btn" id="nav-dashboard" onclick="switchView('dashboard')">📊 Dashboard</button>
+        <button class="nav-btn" id="nav-metrics"   onclick="switchView('metrics')">📐 KPI Metrics</button>
+        <button class="nav-btn" id="nav-artools"   onclick="switchView('artools')">🧠 AR Analysis Hub</button>
+        <button class="nav-btn" id="nav-consolidation" onclick="switchView('consolidation')">🧩 Consolidated Denial Intelligence</button>
+
+        <div class="sb-divider"></div>
+        <button class="exp-btn" style="background:#0C4A6E;border-color:#0369A1;color:#38BDF8;margin-bottom:4px;" onclick="openEmailModal()">📧 Email Report</button>
+        <button class="exp-btn" onclick="openCSVModal()">⬇ Download CSV</button>
+        <div style="font-size:9px;color:#334155;text-align:center;margin-top:8px;padding:6px;border-top:1px solid #1E293B;line-height:1.5;">
+          ⚠️ Do not enter patient PHI.<br/>Session expires after 15 min inactivity.
+        </div>
+        <button class="nav-btn" id="logout-btn" onclick="logoutUser()" style="margin-top:4px;color:#EF4444;border:1px solid #EF444433;border-radius:6px;">🔒 Sign Out</button>
+
+      </div>
+    </div>
+    <div class="main" id="main"></div>
+  </div>
+</div>
+
+<!-- CSV MODAL (in HTML, no JS string escaping issues) -->
+<div id="csv-modal" class="modal-overlay" style="display:none;">
+  <div class="modal-box">
+    <div class="modal-title">⬇ Download Report</div>
+    <div class="modal-sub">Choose report type, employee and date range.</div>
+
+    <!-- Report Type -->
+    <label class="modal-lbl">Report Type</label>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px;">
+      <button id="btn-util" class="rtype-btn active-util" onclick="selectRType('util')">📊 Utilization Report</button>
+      <button id="btn-down" class="rtype-btn inactive"    onclick="selectRType('down')">☕ Downtime Report</button>
+      <button id="btn-anal" class="rtype-btn inactive"    onclick="selectRType('anal')">🔎 Analysis Data</button>
+      <button id="btn-audit" class="rtype-btn inactive"   onclick="selectRType('audit')">🛡 Audit Tracker</button>
+      <button id="btn-agenda" class="rtype-btn inactive"  onclick="selectRType('agenda')">🗓 CA Agenda</button>
+      <button id="btn-gmed" class="rtype-btn inactive"  onclick="selectRType('gmed')">🏛 GMED Agenda</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px;">
+      <button id="btn-appeal" class="rtype-btn inactive"  onclick="selectRType('appeal')">⚖️ Appeal Tracker</button>
+    </div>
+
+    <!-- Employee Filter -->
+    <label class="modal-lbl">Employee</label>
+    <select id="csv-emp" class="modal-sel">
+      <option value="all">All Employees</option>
+    </select>
+
+    <!-- Quick Range -->
+    <label class="modal-lbl">Date Range</label>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+      <button class="qbtn" onclick="quickCSVRange('today')">Today</button>
+      <button class="qbtn" onclick="quickCSVRange('week')">This Week</button>
+      <button class="qbtn" onclick="quickCSVRange('mtd')">MTD</button>
+      <button class="qbtn" onclick="quickCSVRange('all')">All Time</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px;">
+      <div>
+        <label class="modal-lbl">From</label>
+        <div id="csv-from-wrap"></div>
+      </div>
+      <div>
+        <label class="modal-lbl">To</label>
+        <div id="csv-to-wrap"></div>
+      </div>
+    </div>
+
+    <!-- Buttons -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <button class="modal-cancel" onclick="closeCSVModal()">Cancel</button>
+      <button class="modal-download" onclick="runDownload()">Download CSV</button>
+    </div>
+  </div>
+</div>
+
+<!-- ISSUE MODAL -->
+<div id="issue-modal" class="modal-overlay" style="display:none;">
+  <div class="modal-box" style="width:620px;max-height:90vh;overflow-y:auto;">
+    <div class="modal-title" id="issue-modal-title">➕ Log New Issue</div>
+    <div class="modal-sub">Track issues that need CA assistance</div>
+    <input type="hidden" id="issue-edit-id" value=""/>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div>
+        <label class="modal-lbl">Issue Identified Date *</label>
+        <div class="date-wrap">
+          <input type="text" id="iss-date-display" class="modal-inp date-text" placeholder="MM/DD/YYYY" oninput="setIssueDateFromText(this.value)" onblur="syncIssueDateDisplay()"/>
+          <span class="date-picker-box">
+            <button type="button" class="date-btn">📅</button>
+            <input type="date" id="iss-date" class="date-native" onchange="setIssueDateFromPicker(this.value)"/>
+          </span>
+        </div>
+      </div>
+      <div>
+        <label class="modal-lbl">Logged By (Employee) *</label>
+        <select id="iss-emp" class="modal-sel" style="margin-bottom:0;"></select>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;">
+      <div>
+        <label class="modal-lbl">Practice Name *</label>
+        <input type="text" id="iss-practice" class="modal-inp" placeholder="e.g. Cardiology Group"/>
+      </div>
+      <div>
+        <label class="modal-lbl">Name of CA (Client Advisor) *</label>
+        <input type="text" id="iss-ca" class="modal-inp" placeholder="e.g. John Smith"/>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;">
+      <div>
+        <label class="modal-lbl">Payer</label>
+        <input type="text" id="iss-payer" class="modal-inp" placeholder="e.g. UnitedHealth, Aetna"/>
+      </div>
+      <div>
+        <label class="modal-lbl">Claim ID</label>
+        <input type="text" id="iss-claim-id" class="modal-inp" placeholder="e.g. CLM-00123"/>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;">
+      <div>
+        <label class="modal-lbl">Type of Issue *</label>
+        <select id="iss-type" class="modal-sel" style="margin-bottom:0;">
+          <option value="">Select type...</option>
+          <option>Billing Issue</option>
+          <option>Claims Denial</option>
+          <option>Authorization Issue</option>
+          <option>Payment Delay</option>
+          <option>Coding Issue</option>
+          <option>Eligibility Issue</option>
+          <option>Credentialing Issue</option>
+          <option>Other</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="margin-top:12px;">
+      <label class="modal-lbl">Describe the Issue *</label>
+      <textarea id="iss-desc" class="modal-inp" rows="3" style="resize:vertical;" placeholder="Describe the issue in detail..."></textarea>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;">
+      <div>
+        <label class="modal-lbl">Jira Created for this Issue?</label>
+        <select id="iss-jira-yn" class="modal-sel" style="margin-bottom:0;" onchange="toggleJiraField()">
+          <option value="no">No</option>
+          <option value="yes">Yes</option>
+        </select>
+      </div>
+      <div id="jira-num-field" style="display:none;">
+        <label class="modal-lbl">Jira Number</label>
+        <input type="text" id="iss-jira" class="modal-inp" placeholder="e.g. PROJ-1234"/>
+      </div>
+    </div>
+
+    <div style="margin-top:12px;">
+      <label class="modal-lbl">What do you expect CA to do?</label>
+      <textarea id="iss-expected" class="modal-inp" rows="2" style="resize:vertical;" placeholder="Expected action from CA..."></textarea>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;">
+      <div>
+        <label class="modal-lbl">No. of Times Discussed with CA</label>
+        <input type="number" id="iss-discussions" class="modal-inp" min="0" value="0" placeholder="0"/>
+      </div>
+      <div>
+        <label class="modal-lbl">Status *</label>
+        <select id="iss-status" class="modal-sel" style="margin-bottom:0;" onchange="toggleResolvedDateField()">
+          <option value="In Progress">🔄 In Progress</option>
+          <option value="Resolved">✅ Resolved</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="resolved-date-field" style="display:none;margin-top:12px;">
+      <label class="modal-lbl">Resolved Date *</label>
+      <div class="date-wrap">
+        <input type="text" id="iss-resolved-display" class="modal-inp date-text" placeholder="MM/DD/YYYY" oninput="setIssResolvedDateFromText(this.value)" onblur="syncIssResolvedDateDisplay()"/>
+        <span class="date-picker-box">
+          <button type="button" class="date-btn">📅</button>
+          <input type="date" id="iss-resolved-date" class="date-native" onchange="setIssResolvedDateFromPicker(this.value)"/>
+        </span>
+      </div>
+      <div style="font-size:10px;color:#64748B;margin-top:4px;">Defaults to today — adjust if this issue was actually resolved on a different date.</div>
+    </div>
+
+    <div style="margin-top:12px;">
+      <label class="modal-lbl">Current Status / Latest Update</label>
+      <textarea id="iss-current" class="modal-inp" rows="2" style="resize:vertical;" placeholder="Latest update on this issue..."></textarea>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:12px;">
+      <div>
+        <label class="modal-lbl">90+ Aging?</label>
+        <select id="iss-aging" class="modal-sel" style="margin-bottom:0;">
+          <option value="No">No</option>
+          <option value="Yes">Yes</option>
+        </select>
+      </div>
+      <div>
+        <label class="modal-lbl">Impacted Dollar Value ($)</label>
+        <input type="number" id="iss-dollar" class="modal-inp" min="0" step="0.01" placeholder="e.g. 5000.00"/>
+      </div>
+      <div>
+        <label class="modal-lbl">Claim's Current Bucket</label>
+        <select id="iss-bucket" class="modal-sel" style="margin-bottom:0;" onchange="toggleBucketOther()">
+          <option value="">Select bucket...</option>
+          <option>Follow Up</option>
+          <option>ModmedAdmin</option>
+          <option>Practice Provider</option>
+          <option>Practice Enrollment</option>
+          <option>Practice Coding</option>
+          <option>Other</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="bucket-other-field" style="display:none;margin-top:12px;">
+      <label class="modal-lbl">Please Specify Bucket</label>
+      <input type="text" id="iss-bucket-other" class="modal-inp" placeholder="Specify the bucket..."/>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:20px;">
+      <button class="modal-cancel" onclick="closeIssueModal()">Cancel</button>
+      <button class="modal-download" style="background:#3B82F6;" onclick="saveIssue()">Save Issue</button>
+    </div>
+  </div>
+</div>
+
+<!-- ISSUE DETAIL MODAL -->
+<div id="issue-detail-modal" class="modal-overlay" style="display:none;">
+  <div class="modal-box" style="width:580px;max-height:90vh;overflow-y:auto;">
+    <div id="issue-detail-content"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:20px;">
+      <button class="modal-cancel" onclick="closeIssueDetail()">Close</button>
+      <button style="background:#F59E0B;border:none;border-radius:8px;padding:11px;color:#fff;font-size:13px;font-weight:700;cursor:pointer;" onclick="editIssue(currentDetailId)">✏️ Edit</button>
+      <button style="background:#10B981;border:none;border-radius:8px;padding:11px;color:#fff;font-size:13px;font-weight:700;cursor:pointer;" onclick="toggleIssueStatus(currentDetailId)">🔄 Toggle Status</button>
+    </div>
+  </div>
+</div>
+
+<!-- ISSUE DOWNLOAD MODAL -->
+<div id="issue-dl-modal" class="modal-overlay" style="display:none;">
+  <div class="modal-box" style="width:440px;">
+    <div class="modal-title">⬇ Download Issue Tracker</div>
+    <div class="modal-sub">Filter by date range and employee then download.</div>
+
+    <label class="modal-lbl">Employee</label>
+    <select id="idl-emp" class="modal-sel">
+      <option value="all">All Employees</option>
+    </select>
+
+    <label class="modal-lbl">Status Filter</label>
+    <select id="idl-status" class="modal-sel">
+      <option value="all">All Statuses</option>
+      <option value="In Progress">🔄 In Progress</option>
+      <option value="Resolved">✅ Resolved</option>
+    </select>
+
+    <label class="modal-lbl">Date Range (Issue Identified Date)</label>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+      <button class="qbtn" onclick="quickIssueRange('today')">Today</button>
+      <button class="qbtn" onclick="quickIssueRange('week')">This Week</button>
+      <button class="qbtn" onclick="quickIssueRange('mtd')">MTD</button>
+      <button class="qbtn" onclick="quickIssueRange('all')">All Time</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px;">
+      <div>
+        <label class="modal-lbl">From</label>
+        <input type="date" id="idl-from" class="modal-inp"/>
+      </div>
+      <div>
+        <label class="modal-lbl">To</label>
+        <input type="date" id="idl-to" class="modal-inp"/>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <button class="modal-cancel" onclick="closeIssueDownload()">Cancel</button>
+      <button class="modal-download" onclick="runIssueDownload()">Download CSV</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- EMAIL REPORT MODAL -->
+<div id="email-modal" class="modal-overlay" style="display:none;align-items:flex-start;padding:20px 10px;overflow-y:auto;">
+  <div class="modal-box" style="width:700px;max-width:96vw;margin:auto;display:flex;flex-direction:column;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+      <div class="modal-title">📧 Daily Team Utilization Report</div>
+      <button onclick="closeEmailModal()" style="background:none;border:none;color:#64748B;font-size:20px;cursor:pointer;line-height:1;">&#215;</button>
+    </div>
+    <div class="modal-sub">Choose a report type, set a date range, then copy and paste into your email client.</div>
+
+    <!-- Report Type Selector -->
+    <div style="margin-bottom:12px;">
+      <div style="font-size:9px;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:1px;margin-bottom:7px;">Report Type</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
+        <button id="ertype-util"   onclick="setEmailReportType('util')"   class="rtype-btn active-util">📊 Utilization</button>
+        <button id="ertype-issues" onclick="setEmailReportType('issues')" class="rtype-btn inactive">🎯 Issue Tracker</button>
+        <button id="ertype-audit"  onclick="setEmailReportType('audit')"  class="rtype-btn inactive">🛡 Audit Tracker</button>
+        <button id="ertype-agenda" onclick="setEmailReportType('agenda')" class="rtype-btn inactive">🗓 CA Agenda</button>
+        <button id="ertype-gmed" onclick="setEmailReportType('gmed')" class="rtype-btn inactive">🏛 GMED Agenda</button>
+        <button id="ertype-appeals" onclick="setEmailReportType('appeals')" class="rtype-btn inactive">⚖️ Appeals</button>
+      </div>
+    </div>
+
+    <!-- Date mode + options bar -->
+    <div style="margin-bottom:14px;padding:12px 14px;background:#0F172A;border-radius:10px;border:1px solid #334155;">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+        <div style="font-size:10px;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:1px;">📅 Mode</div>
+        <button id="email-mode-single" onclick="setEmailMode('single')" style="padding:4px 12px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;background:#3B82F6;border:1px solid #3B82F6;color:#fff;">Single Date</button>
+        <button id="email-mode-range"  onclick="setEmailMode('range')"  style="padding:4px 12px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;background:#0F172A;border:1px solid #334155;color:#94A3B8;">Date Range</button>
+        <div style="margin-left:auto;display:flex;align-items:center;gap:6px;">
+          <span style="font-size:10px;color:#64748B;">Show:</span>
+          <button id="email-tab-preview" onclick="switchEmailTab('preview')" style="padding:5px 12px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;background:#3B82F6;border:1px solid #3B82F6;color:#fff;">Preview</button>
+          <button id="email-tab-text"    onclick="switchEmailTab('text')"    style="padding:5px 12px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;background:#0F172A;border:1px solid #334155;color:#94A3B8;">Plain Text</button>
+        </div>
+      </div>
+      <div id="email-single-row" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div id="email-date-wrap" style="min-width:180px;"></div>
+        <button class="qbtn" onclick="setEmailDate(todayStr())">Today</button>
+        <button class="qbtn" onclick="setEmailDate(getYesterdayStr())">Yesterday</button>
+      </div>
+      <div id="email-range-row" style="display:none;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="font-size:10px;color:#64748B;white-space:nowrap;">From</span>
+          <div id="email-from-wrap" style="min-width:160px;"></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="font-size:10px;color:#64748B;white-space:nowrap;">To</span>
+          <div id="email-to-wrap" style="min-width:160px;"></div>
+        </div>
+        <button class="qbtn" onclick="setEmailRange(todayStr(),todayStr())">Today</button>
+        <button class="qbtn" onclick="setEmailRange(getYesterdayStr(),getYesterdayStr())">Yesterday</button>
+        <button class="qbtn" onclick="setEmailRangeWeek()">This Week</button>
+        <button class="qbtn" onclick="setEmailRange(firstDayOfMonth(),todayStr())">MTD</button>
+      </div>
+    </div>
+
+    <!-- Subject line -->
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+      <div style="font-size:10px;font-weight:700;color:#64748B;text-transform:uppercase;letter-spacing:1px;white-space:nowrap;">Subject:</div>
+      <div id="email-subject" style="flex:1;background:#0F172A;border:1px solid #334155;border-radius:7px;padding:8px 11px;font-size:12px;color:#E2E8F0;font-family:monospace;"></div>
+      <button onclick="copyEmailSubject()" style="flex-shrink:0;background:#334155;border:none;border-radius:7px;padding:8px 12px;color:#94A3B8;font-size:11px;font-weight:700;cursor:pointer;" id="copy-subject-btn">Copy</button>
+    </div>
+
+    <!-- Preview / Plain Text panels -->
+    <div style="display:flex;flex-direction:column;">
+      <div id="email-preview-panel" style="border:1px solid #334155;border-radius:10px;background:#fff;padding:0;min-height:320px;overflow:hidden;"></div>
+      <textarea id="email-text-panel" style="display:none;min-height:320px;background:#0F172A;border:1px solid #334155;border-radius:10px;padding:14px;color:#94A3B8;font-size:11px;font-family:monospace;line-height:1.6;resize:none;outline:none;" readonly></textarea>
+    </div>
+
+    <!-- Action buttons -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;">
+      <button class="modal-cancel" onclick="closeEmailModal()">Close</button>
+      <button onclick="copyEmailBody()" style="background:#3B82F6;border:none;border-radius:8px;padding:11px;color:#fff;font-size:13px;font-weight:700;cursor:pointer;" id="copy-body-btn">📋 Copy Email Body</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- EVBV DOWNLOAD MODAL -->
+<div id="evbv-dl-modal" class="modal-overlay" style="display:none;">
+  <div class="modal-box" style="width:420px;">
+    <div class="modal-title">⬇ Download EB &amp; Auth QA Report</div>
+    <div class="modal-sub">Filter by date range, auditor and score then download.</div>
+
+    <label class="modal-lbl">Auditor</label>
+    <select id="evbv-dl-emp" class="modal-sel">
+      <option value="all">All Auditors</option>
+    </select>
+
+    <label class="modal-lbl">Score Filter</label>
+    <select id="evbv-dl-score" class="modal-sel">
+      <option value="all">All Records</option>
+      <option value="1">✅ Pass Only</option>
+      <option value="0">❌ Fail Only</option>
+    </select>
+
+    <label class="modal-lbl">Date Range (Audit Date)</label>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+      <button class="qbtn" onclick="setEvbvDlRange('today')">Today</button>
+      <button class="qbtn" onclick="setEvbvDlRange('week')">This Week</button>
+      <button class="qbtn" onclick="setEvbvDlRange('mtd')">MTD</button>
+      <button class="qbtn" onclick="setEvbvDlRange('all')">All Time</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px;">
+      <div>
+        <label class="modal-lbl">From</label>
+        <input type="date" id="evbv-dl-from" class="modal-inp"/>
+      </div>
+      <div>
+        <label class="modal-lbl">To</label>
+        <input type="date" id="evbv-dl-to" class="modal-inp"/>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <button class="modal-cancel" onclick="closeEvbvDownload()">Cancel</button>
+      <button class="modal-download" onclick="runEvbvDownloadXLSX()">⬇ Download Excel</button>
+    </div>
+  </div>
+</div>
+
+<!-- TO-DO MODAL -->
+<div id="todo-modal" class="modal-overlay" style="display:none;">
+  <div class="modal-box" style="width:520px;max-height:90vh;overflow-y:auto;">
+    <div class="modal-title" id="todo-modal-title">➕ Add To-Do</div>
+    <div class="modal-sub">Add a task with priority and deadline</div>
+    <input type="hidden" id="todo-edit-id" value=""/>
+
+    <label class="modal-lbl">Task Title *</label>
+    <input type="text" id="todo-title" class="modal-inp" placeholder="What needs to be done?" style="margin-bottom:10px;"/>
+
+    <label class="modal-lbl">Description</label>
+    <textarea id="todo-desc" class="modal-inp" rows="2" style="resize:vertical;margin-bottom:10px;" placeholder="Additional details (optional)..."></textarea>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div>
+        <label class="modal-lbl">Priority *</label>
+        <select id="todo-priority" class="modal-sel" style="margin-bottom:0;">
+          <option value="high">🔴 High</option>
+          <option value="medium" selected>🟡 Medium</option>
+          <option value="low">🟢 Low</option>
+        </select>
+      </div>
+      <div>
+        <label class="modal-lbl">Category</label>
+        <select id="todo-category" class="modal-sel" style="margin-bottom:0;">
+          <option value="Work">💼 Work</option>
+          <option value="Follow-Up">📞 Follow-Up</option>
+          <option value="Review">🔍 Review</option>
+          <option value="Meeting">🗓 Meeting</option>
+          <option value="Personal">🙋 Personal</option>
+          <option value="Other">📌 Other</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:12px;margin-top:12px;">
+      <div>
+        <label class="modal-lbl">Deadline Date *</label>
+        <div class="date-wrap">
+          <input type="text" id="todo-deadline-display" class="modal-inp date-text" placeholder="MM/DD/YYYY" oninput="syncTodoDeadlineFromText(this.value)" onblur="blurTodoDeadline()"/>
+          <span class="date-picker-box">
+            <button type="button" class="date-btn">📅</button>
+            <input type="date" id="todo-deadline-native" class="date-native" onchange="syncTodoDeadlineFromNative(this.value)"/>
+          </span>
+        </div>
+      </div>
+      <div>
+        <label class="modal-lbl">Deadline Time</label>
+        <input type="time" id="todo-deadline-time" class="modal-inp" style="margin-bottom:0;color-scheme:dark;"/>
+      </div>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 14px;">
+      <button class="qbtn" onclick="setTodoQuickTime('09:00')">9:00 AM</button>
+      <button class="qbtn" onclick="setTodoQuickTime('12:00')">12:00 PM</button>
+      <button class="qbtn" onclick="setTodoQuickTime('17:00')">5:00 PM</button>
+      <button class="qbtn" onclick="setTodoQuickTime('18:30')">6:30 PM</button>
+      <button class="qbtn" onclick="setTodoQuickTime('')">Clear time</button>
+      <span style="font-size:10px;color:#475569;align-self:center;">No time = end of day (11:59 PM)</span>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;">
+      <button class="modal-cancel" onclick="closeTodoModal()">Cancel</button>
+      <button class="modal-download" style="background:#3B82F6;" onclick="saveTodoItem()">Save Task</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="./js/01-config-state.js"></script>
+<script src="./js/02-capa-tracker.js"></script>
+<script src="./js/03-kpi-metrics.js"></script>
+<script src="./js/04-capa-view.js"></script>
+<script src="./js/05-core-api-views.js"></script>
+<script src="./js/06-audit-ca-agenda.js"></script>
+<script src="./js/07-gmed-agenda.js"></script>
+<script src="./js/08-gmed-scorecards.js"></script>
+<script src="./js/09-reports-export.js"></script>
+<script src="./js/10-issue-tracker.js"></script>
+<script src="./js/11-appeal-tracker.js"></script>
+<script src="./js/12-email-report.js"></script>
+<script src="./js/13-home-overview.js"></script>
+<script src="./js/14-ar-analysis-hub.js"></script>
+<script src="./js/15-evbv-qa-tracker.js"></script>
+<script src="./js/16-practice-audit.js"></script>
+<script src="./js/17-auth-session.js"></script>
+<script src="./js/18-todo-list.js"></script>
+<script src="./js/19-my-goals.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "team-ego-utilization-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Team EGO Utilization Tracker — structured frontend (public/), reconstructed Vercel serverless backend (api/), and Supabase schema (supabase/).",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "vercel:dev": "vercel dev"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

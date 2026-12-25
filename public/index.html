@@ -56,13 +56,21 @@
         <div id="emp-list"></div>
         <div class="add-box">
           <input class="sinp" id="new-emp" placeholder="Add employee name..." onkeydown="if(event.key==='Enter')addEmp()"/>
+          <select class="sinp" id="new-emp-role" style="margin-top:4px;cursor:pointer;">
+            <option value="Associate">Role: Associate</option>
+            <option value="Team Lead">Role: Team Lead</option>
+            <option value="Manager">Role: Manager</option>
+          </select>
           <button class="btn-add" onclick="addEmp()">+ Add Employee</button>
         </div>
 
         <!-- NAV -->
         <div class="sb-divider"></div>
         <div class="sec-lbl">OVERVIEW</div>
-        <button class="nav-btn" id="nav-home" onclick="switchView('home')">🏠 Home</button>
+        <button class="nav-btn" id="nav-home" onclick="switchHomeRole('all')">🏠 Home</button>
+        <button class="nav-btn" id="nav-home-manager"   style="padding-left:24px;font-size:11px;" onclick="switchHomeRole('Manager')">👔 Manager</button>
+        <button class="nav-btn" id="nav-home-teamlead"  style="padding-left:24px;font-size:11px;" onclick="switchHomeRole('Team Lead')">🧭 Team Lead</button>
+        <button class="nav-btn" id="nav-home-associate" style="padding-left:24px;font-size:11px;" onclick="switchHomeRole('Associate')">👤 Associate</button>
 
         <div class="sb-divider"></div>
         <div class="sec-lbl">MY WORKSPACE</div>

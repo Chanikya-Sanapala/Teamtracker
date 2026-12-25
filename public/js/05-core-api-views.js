@@ -51,6 +51,12 @@ async function loadAll() {
     sbGet("todos","order=deadline.asc,deadline_time.asc").catch(function(e){ todoLoadError = e.message; return []; })
   ]);
   employees      = emps.map(r => r.name);
+  const localRoles = _loadLocalEmpRoles();
+  employeeRoles  = {};
+  emps.forEach(r => {
+    const valid = TEAM_ROLES.some(t => t.id === r.role);
+    employeeRoles[r.name] = valid ? r.role : (localRoles[r.name] || "Associate");
+  });
   entries        = ents;
   issues         = iss;
   auditRecords   = auds;
@@ -132,15 +138,54 @@ function notify(msg, type) {
 }
 
 // ── EMPLOYEES ──────────────────────────────────────
+const EMP_ROLES_KEY = "teamego_emp_roles_v1";
+function _loadLocalEmpRoles() {
+  try { return JSON.parse(localStorage.getItem(EMP_ROLES_KEY) || "{}") || {}; } catch(e) { return {}; }
+}
+function _saveLocalEmpRoles(map) {
+  try { localStorage.setItem(EMP_ROLES_KEY, JSON.stringify(map)); } catch(e) {}
+}
+function getEmpRole(name) {
+  const r = employeeRoles[name];
+  return TEAM_ROLES.some(t => t.id === r) ? r : "Associate";
+}
+function getRoleMeta(roleId) {
+  return TEAM_ROLES.find(t => t.id === roleId) || TEAM_ROLES[2];
+}
+async function setEmpRole(name, role) {
+  if(!TEAM_ROLES.some(t => t.id === role)) return;
+  employeeRoles[name] = role;
+  const local = _loadLocalEmpRoles();
+  local[name] = role;
+  _saveLocalEmpRoles(local);
+  try {
+    await sbPatch("employees", "name=eq." + encodeURIComponent(name), { role });
+    notify(name + " moved to " + role);
+  } catch(e) {
+    // Graceful fallback if the `role` column hasn't been added in Supabase yet
+    notify(name + " set to " + role + " (saved locally — run ALTER TABLE for DB sync)", "warn");
+  }
+  renderAll();
+}
 async function addEmp() {
   const n = document.getElementById("new-emp").value.trim();
+  const roleEl = document.getElementById("new-emp-role");
+  const role = roleEl && TEAM_ROLES.some(t => t.id === roleEl.value) ? roleEl.value : "Associate";
   if(!n) return notify("Enter a name","err");
   if(employees.includes(n)) return notify("Already exists","err");
   try {
-    await sbPost("employees",{name:n});
+    try {
+      await sbPost("employees",{name:n, role});
+    } catch(colErr) {
+      if(/role/i.test(colErr.message || "")) await sbPost("employees",{name:n});
+      else throw colErr;
+    }
+    const local = _loadLocalEmpRoles();
+    local[n] = role;
+    _saveLocalEmpRoles(local);
     await loadAll(); currentEmp=n;
     document.getElementById("new-emp").value="";
-    renderAll(); notify(n+" added");
+    renderAll(); notify(n+" added as "+role);
   } catch(e){ notify("Error: "+e.message,"err"); }
 }
 async function removeEmp(name) {
@@ -188,14 +233,36 @@ async function delEntry(id) {
 }
 
 // ── NAVIGATION ─────────────────────────────────────
+function switchHomeRole(role) {
+  homeRoleFilter = role || "all";
+  switchView("home");
+}
+function _updateHomeNavHighlights(isHome) {
+  const map = {
+    "nav-home":           isHome && homeRoleFilter === "all",
+    "nav-home-manager":   isHome && homeRoleFilter === "Manager",
+    "nav-home-teamlead":  isHome && homeRoleFilter === "Team Lead",
+    "nav-home-associate": isHome && homeRoleFilter === "Associate",
+  };
+  Object.keys(map).forEach(id => {
+    const b = document.getElementById(id); if(!b) return;
+    const active = map[id];
+    const isSub = id !== "nav-home";
+    b.style.background = active ? (isSub ? "#3B82F622" : "#3B82F6") : "transparent";
+    b.style.color      = active ? (isSub ? "#60A5FA" : "#fff")    : "#94A3B8";
+    b.style.fontWeight = active ? "700" : "400";
+    b.style.borderLeft = isSub ? (active ? "2px solid #3B82F6" : "2px solid transparent") : "none";
+  });
+}
 function switchView(v) {
   currentView = v;
-  ["home","log","dashboard","history","issues","audits","agenda","gmed","appeals","artools","consolidation","evbv","paudit","todo","capa","goals"].forEach(x => {
+  ["log","dashboard","history","issues","audits","agenda","gmed","appeals","artools","consolidation","evbv","paudit","todo","capa","goals"].forEach(x => {
     const b = document.getElementById("nav-"+x); if(!b) return;
     b.style.background = x===v ? "#3B82F6" : "transparent";
     b.style.color      = x===v ? "#fff"    : "#94A3B8";
     b.style.fontWeight = x===v ? "700"     : "400";
   });
+  _updateHomeNavHighlights(v === "home");
   renderMain();
   if(typeof updateTodoNagBar === "function") updateTodoNagBar();
 }
@@ -206,11 +273,12 @@ function renderSidebar() {
   if(!employees.length){ el.innerHTML='<div class="empty">No employees yet</div>'; return; }
   el.innerHTML = employees.map(e => {
     const u=calcUtil(e,todayStr()); const uc=uCol(u); const ac=e===currentEmp;
+    const rm=getRoleMeta(getEmpRole(e));
     return '<div class="emp-item'+(ac?" active":"")+'" onclick="selectEmp(\''+esc(e)+'\')">'
       +'<div class="emp-av" style="background:'+uc+'22;border:1px solid '+uc+';color:'+uc+'">'+e[0].toUpperCase()+'</div>'
       +'<div style="flex:1;min-width:0">'
         +'<div class="emp-nm">'+e+'</div>'
-        +'<div class="emp-st" style="color:'+(u>0?uc:"#475569")+'">'+(u>0?u.toFixed(0)+"% today":"No entries")+'</div>'
+        +'<div class="emp-st" style="color:'+(u>0?uc:"#475569")+'">'+(u>0?u.toFixed(0)+"% today":"No entries")+' · <span style="color:'+rm.color+';">'+rm.label+'</span></div>'
       +'</div>'
       +'<button class="xbtn" onclick="event.stopPropagation();removeEmp(\''+esc(e)+'\')">&#215;</button>'
     +'</div>';

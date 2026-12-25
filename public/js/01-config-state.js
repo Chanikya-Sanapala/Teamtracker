@@ -36,7 +36,14 @@ function getQuote(util, hasEntries) {
 }
 
 // ── STATE ──────────────────────────────────────────
+const TEAM_ROLES = [
+  { id:"Manager",   label:"Manager",   icon:"👔", color:"#8B5CF6", bg:"#8B5CF622" },
+  { id:"Team Lead", label:"Team Lead", icon:"🧭", color:"#3B82F6", bg:"#3B82F622" },
+  { id:"Associate", label:"Associate", icon:"👤", color:"#10B981", bg:"#10B98122" },
+];
 let employees = [], entries = [], currentEmp = "", currentView = "log";
+let employeeRoles = {}; // name -> "Manager" | "Team Lead" | "Associate"
+let homeRoleFilter = "all"; // "all" | "Manager" | "Team Lead" | "Associate"
 let selectedDate  = todayStr();
 let selectedDateDisplay = formatMMDDYYYY(todayStr());
 let homeFrom = firstDayOfMonth(); let homeTo = todayStr();

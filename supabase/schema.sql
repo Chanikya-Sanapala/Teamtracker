@@ -11,8 +11,11 @@
 CREATE TABLE IF NOT EXISTS employees (
   id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   name       text NOT NULL UNIQUE,
+  role       text DEFAULT 'Associate',
   created_at timestamptz DEFAULT now()
 );
+-- Existing deployments — run once in Supabase SQL Editor:
+--   ALTER TABLE employees ADD COLUMN IF NOT EXISTS role text DEFAULT 'Associate';
 
 -- 2. entries [INFERRED FROM FRONTEND]
 CREATE TABLE IF NOT EXISTS entries (

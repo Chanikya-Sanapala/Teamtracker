@@ -293,6 +293,9 @@ function switchHomeRole(role) {
   switchView("home");
 }
 function toggleTeamLeadDropdown() {
+  if (isCurrentActorAssociate()) {
+    return notify("Access restricted: Associates cannot view the Team Lead section.", "warn");
+  }
   tlDropdownOpen = !tlDropdownOpen;
   const menu  = document.getElementById("tl-dropdown-menu");
   const arrow = document.getElementById("tl-dropdown-arrow");
@@ -303,6 +306,12 @@ function toggleTeamLeadDropdown() {
   }
 }
 function switchTeamLeadSubView(sub) {
+  if (isCurrentActorAssociate()) {
+    homeRoleFilter = "Associate";
+    notify("Access restricted: Associates cannot view the Team Lead section.", "warn");
+    switchView("home");
+    return;
+  }
   homeRoleFilter = "Team Lead";
   tlSubView = (sub === "pf" || sub === "agenda" || sub === "perf") ? sub : "dashboard";
   tlDropdownOpen = true;
@@ -310,10 +319,6 @@ function switchTeamLeadSubView(sub) {
   const arrow = document.getElementById("tl-dropdown-arrow");
   if (menu)  menu.style.display = "flex";
   if (arrow) arrow.textContent  = "▾";
-  if (isCurrentActorAssociate() && tlSubView !== "pf") {
-    notify("Associates cannot access Team Lead data. Showing Practice Finding Tracker.", "warn");
-    tlSubView = "pf";
-  }
   if (tlSubView !== "pf") selectedPfPracticeIssues = "";
   switchView("home");
 }
@@ -340,8 +345,12 @@ function _updateHomeNavHighlights(isHome) {
   });
 }
 function switchView(v) {
-  // Route legacy switchView('agenda') calls into Team Lead → CA Agenda
+  // Route legacy switchView('agenda') calls into Team Lead → CA Agenda (blocked for Associates)
   if (v === "agenda") {
+    if (isCurrentActorAssociate()) {
+      notify("Access restricted: Associates cannot view CA Meeting Agenda.", "warn");
+      return;
+    }
     homeRoleFilter = "Team Lead";
     tlSubView = "agenda";
     tlDropdownOpen = true;
@@ -367,10 +376,16 @@ function renderSidebar() {
   if (addBox)  addBox.style.display  = isAssoc ? "none" : "block";
   if (addLock) addLock.style.display = isAssoc ? "block" : "none";
 
+  const tlBtn       = document.getElementById("nav-home-teamlead");
+  const tlMenu      = document.getElementById("tl-dropdown-menu");
   const tlDashBtn   = document.getElementById("nav-home-tl-dash");
+  const tlPfBtn     = document.getElementById("nav-home-tl-pf");
   const tlAgendaBtn = document.getElementById("nav-home-tl-agenda");
   const tlPerfBtn   = document.getElementById("nav-home-tl-perf");
+  if (tlBtn)       tlBtn.style.display       = isAssoc ? "none" : "flex";
+  if (tlMenu)      tlMenu.style.display      = isAssoc ? "none" : (tlDropdownOpen ? "flex" : "none");
   if (tlDashBtn)   tlDashBtn.style.display   = isAssoc ? "none" : "block";
+  if (tlPfBtn)     tlPfBtn.style.display     = isAssoc ? "none" : "block";
   if (tlAgendaBtn) tlAgendaBtn.style.display = isAssoc ? "none" : "block";
   if (tlPerfBtn)   tlPerfBtn.style.display   = isAssoc ? "none" : "block";
 

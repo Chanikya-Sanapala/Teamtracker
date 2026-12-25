@@ -13,66 +13,19 @@
 //   · Footer: "Designed by Kelli • Tarak"
 // ──────────────────────────────────────────────────────────────────────────
 
-const TPT_STORAGE_KEY = "infinx_tpt_state_v1";
+const TPT_STORAGE_KEY = "infinx_tpt_state_v2";
 const TPT_MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 
 function _tptDefaultRecords() {
-  const sample = [
-    // 2026 sample data across Nov/Dec/Jan-style 3-month trend so charts work immediately
-    { empId:"1001", associate:"Jamalpur Poojitha", email:"jamalpur.poojitha@infinx.com", byManager:"Suresh Rao", teamManager:"Asha", specialty:"Gastro", year:"2026", month:"Oct", monthIndex:9, achieved:480, goal:500, prodPct:96.0, qualScore:100, attPct:100, sl:0, el:0, lwp:0, wfhDays:2, presentDays:20, workingDays:22 },
-    { empId:"1001", associate:"Jamalpur Poojitha", email:"jamalpur.poojitha@infinx.com", byManager:"Suresh Rao", teamManager:"Asha", specialty:"Gastro", year:"2026", month:"Nov", monthIndex:10, achieved:510, goal:520, prodPct:98.1, qualScore:99.0, attPct:100, sl:0, el:0, lwp:0, wfhDays:1, presentDays:20, workingDays:21 },
-    { empId:"1001", associate:"Jamalpur Poojitha", email:"jamalpur.poojitha@infinx.com", byManager:"Suresh Rao", teamManager:"Asha", specialty:"Gastro", year:"2026", month:"Dec", monthIndex:11, achieved:495, goal:520, prodPct:95.2, qualScore:100, attPct:100, sl:0, el:0, lwp:0, wfhDays:3, presentDays:19, workingDays:22 },
-
-    { empId:"1004", associate:"Raju Kakarla", email:"raju.kakarla@infinx.com", byManager:"Suresh Rao", teamManager:"Asha", specialty:"Cardiology", year:"2026", month:"Oct", monthIndex:9, achieved:420, goal:500, prodPct:84.0, qualScore:96.0, attPct:100, sl:0, el:0, lwp:0, wfhDays:0, presentDays:22, workingDays:22 },
-    { empId:"1004", associate:"Raju Kakarla", email:"raju.kakarla@infinx.com", byManager:"Suresh Rao", teamManager:"Asha", specialty:"Cardiology", year:"2026", month:"Nov", monthIndex:10, achieved:455, goal:520, prodPct:87.5, qualScore:98.0, attPct:95.2, sl:1, el:0, lwp:0, wfhDays:0, presentDays:20, workingDays:21 },
-    { empId:"1004", associate:"Raju Kakarla", email:"raju.kakarla@infinx.com", byManager:"Suresh Rao", teamManager:"Asha", specialty:"Cardiology", year:"2026", month:"Dec", monthIndex:11, achieved:468, goal:520, prodPct:90.0, qualScore:100, attPct:100, sl:0, el:0, lwp:0, wfhDays:2, presentDays:20, workingDays:22 },
-
-    { empId:"1009", associate:"Nithin Gattu", email:"nithin.gattu@infinx.com", byManager:"Meera Nair", teamManager:"Kelli Tarak", specialty:"ENT", year:"2026", month:"Oct", monthIndex:9, achieved:430, goal:500, prodPct:86.0, qualScore:97.5, attPct:100, sl:0, el:0, lwp:0, wfhDays:0, presentDays:22, workingDays:22 },
-    { empId:"1009", associate:"Nithin Gattu", email:"nithin.gattu@infinx.com", byManager:"Meera Nair", teamManager:"Kelli Tarak", specialty:"ENT", year:"2026", month:"Nov", monthIndex:10, achieved:410, goal:520, prodPct:78.8, qualScore:95.0, attPct:90.5, sl:1, el:1, lwp:0, wfhDays:1, presentDays:18, workingDays:21 },
-    { empId:"1009", associate:"Nithin Gattu", email:"nithin.gattu@infinx.com", byManager:"Meera Nair", teamManager:"Kelli Tarak", specialty:"ENT", year:"2026", month:"Dec", monthIndex:11, achieved:442, goal:520, prodPct:85.0, qualScore:98.5, attPct:100, sl:0, el:0, lwp:0, wfhDays:0, presentDays:22, workingDays:22 },
-
-    { empId:"1012", associate:"Anugu Surender Reddy", email:"surender.reddy@infinx.com", byManager:"Meera Nair", teamManager:"Kelli Tarak", specialty:"Orthopedic", year:"2026", month:"Oct", monthIndex:9, achieved:390, goal:500, prodPct:78.0, qualScore:92.0, attPct:95.5, sl:0, el:1, lwp:0, wfhDays:2, presentDays:19, workingDays:22 },
-    { empId:"1012", associate:"Anugu Surender Reddy", email:"surender.reddy@infinx.com", byManager:"Meera Nair", teamManager:"Kelli Tarak", specialty:"Orthopedic", year:"2026", month:"Nov", monthIndex:10, achieved:385, goal:520, prodPct:74.0, qualScore:94.0, attPct:95.2, sl:1, el:0, lwp:0, wfhDays:0, presentDays:20, workingDays:21 },
-    { empId:"1012", associate:"Anugu Surender Reddy", email:"surender.reddy@infinx.com", byManager:"Meera Nair", teamManager:"Kelli Tarak", specialty:"Orthopedic", year:"2026", month:"Dec", monthIndex:11, achieved:405, goal:520, prodPct:77.9, qualScore:95.0, attPct:100, sl:0, el:0, lwp:0, wfhDays:1, presentDays:21, workingDays:22 },
-
-    { empId:"1015", associate:"Bhanu Prasad Bhadriraju", email:"bhanu.prasad@infinx.com", byManager:"Suresh Rao", teamManager:"Kelli Tarak", specialty:"Dermatology", year:"2026", month:"Oct", monthIndex:9, achieved:320, goal:500, prodPct:64.0, qualScore:88.0, attPct:90.9, sl:1, el:1, lwp:0, wfhDays:0, presentDays:20, workingDays:22 },
-    { empId:"1015", associate:"Bhanu Prasad Bhadriraju", email:"bhanu.prasad@infinx.com", byManager:"Suresh Rao", teamManager:"Kelli Tarak", specialty:"Dermatology", year:"2026", month:"Nov", monthIndex:10, achieved:340, goal:520, prodPct:65.4, qualScore:90.0, attPct:95.2, sl:0, el:0, lwp:1, wfhDays:2, presentDays:18, workingDays:21 },
-    { empId:"1015", associate:"Bhanu Prasad Bhadriraju", email:"bhanu.prasad@infinx.com", byManager:"Suresh Rao", teamManager:"Kelli Tarak", specialty:"Dermatology", year:"2026", month:"Dec", monthIndex:11, achieved:355, goal:520, prodPct:68.3, qualScore:91.0, attPct:95.5, sl:1, el:0, lwp:0, wfhDays:0, presentDays:21, workingDays:22 },
-
-    { empId:"1017", associate:"Akash Vaishnav", email:"akash.vaishnav@infinx.com", byManager:"Meera Nair", teamManager:"Asha", specialty:"OBGYN", year:"2026", month:"Oct", monthIndex:9, achieved:290, goal:500, prodPct:58.0, qualScore:82.5, attPct:95.5, sl:1, el:0, lwp:0, wfhDays:0, presentDays:21, workingDays:22 },
-    { empId:"1017", associate:"Akash Vaishnav", email:"akash.vaishnav@infinx.com", byManager:"Meera Nair", teamManager:"Asha", specialty:"OBGYN", year:"2026", month:"Nov", monthIndex:10, achieved:275, goal:520, prodPct:52.9, qualScore:84.0, attPct:85.7, sl:1, el:1, lwp:1, wfhDays:1, presentDays:17, workingDays:21 },
-    { empId:"1017", associate:"Akash Vaishnav", email:"akash.vaishnav@infinx.com", byManager:"Meera Nair", teamManager:"Asha", specialty:"OBGYN", year:"2026", month:"Dec", monthIndex:11, achieved:310, goal:520, prodPct:59.6, qualScore:86.0, attPct:95.5, sl:0, el:1, lwp:0, wfhDays:0, presentDays:21, workingDays:22 },
-  ];
-
-  return sample.map(r => {
-    const totalLeaves = r.sl + r.el + r.lwp;
-    const paidDays = Math.max(0, r.workingDays - r.lwp);
-    const status = r.prodPct >= 90 ? "On Track" : r.prodPct >= 70 ? "Needs Attention" : "Off Track";
-    const qualStatus = r.qualScore >= 95 ? "Excellent" : r.qualScore >= 85 ? "Good" : "Focus Needed";
-    const attStatus = r.attPct >= 95 ? "Excellent" : r.attPct >= 85 ? "Good" : "Needs Attention";
-    const utilizationPct = r.workingDays > 0
-      ? Number(Math.min(100, ((r.workingDays - totalLeaves) / r.workingDays) * 100).toFixed(1))
-      : 0;
-    return {
-      ...r,
-      deficient: Math.max(0, r.goal - r.achieved),
-      average: Number((r.achieved / Math.max(1, r.workingDays - totalLeaves)).toFixed(1)),
-      status,
-      qualStatus,
-      totalLeaves,
-      paidDays,
-      attendancePct: r.attPct,
-      attendanceStatus: attStatus,
-      utilizationPct,
-      hasData: r.goal > 0 || r.achieved > 0 || r.qualScore > 0,
-    };
-  });
+  return [];
 }
 
 function _tptLoadPersisted() {
   try {
+    // Drop v1 cached sample data so Team Lead starts completely fresh
+    localStorage.removeItem("infinx_tpt_state_v1");
     const raw = JSON.parse(localStorage.getItem(TPT_STORAGE_KEY) || "null");
-    if (raw && Array.isArray(raw.records) && raw.records.length) return raw;
+    if (raw && Array.isArray(raw.records)) return raw;
   } catch (e) {}
   return null;
 }
@@ -85,7 +38,7 @@ function _tptSavePersisted() {
       authorizedUsers: tptState.authorizedUsers,
       sentMessages: tptState.sentMessages,
       lastUpdated: tptState.lastUpdated,
-      isSampleData: tptState.isSampleData,
+      isSampleData: false,
     }));
   } catch (e) {}
 }
@@ -94,12 +47,12 @@ const _tptSaved = _tptLoadPersisted();
 const tptState = {
   viewMode: "manager", // "manager" | "user"
   activeTab: "overview", // "overview" | "leaderboard" | "quality" | "attendance" | "admin"
-  records: _tptSaved ? _tptSaved.records : _tptDefaultRecords(),
-  linkedFiles: (_tptSaved && _tptSaved.linkedFiles) || [{ id: "sample", name: "Sample Multi-Month Dataset", isPrimary: true }],
-  authorizedUsers: (_tptSaved && _tptSaved.authorizedUsers) || [],
-  sentMessages: (_tptSaved && _tptSaved.sentMessages) || [],
-  lastUpdated: (_tptSaved && _tptSaved.lastUpdated) || "Sample Data (upload .xlsx to replace)",
-  isSampleData: _tptSaved ? !!_tptSaved.isSampleData : true,
+  records: _tptSaved ? _tptSaved.records : [],
+  linkedFiles: (_tptSaved && Array.isArray(_tptSaved.linkedFiles)) ? _tptSaved.linkedFiles : [],
+  authorizedUsers: (_tptSaved && Array.isArray(_tptSaved.authorizedUsers)) ? _tptSaved.authorizedUsers : [],
+  sentMessages: (_tptSaved && Array.isArray(_tptSaved.sentMessages)) ? _tptSaved.sentMessages : [],
+  lastUpdated: (_tptSaved && _tptSaved.lastUpdated) || "No data uploaded yet",
+  isSampleData: false,
   refreshing: false,
   filters: {
     byManager: "",
@@ -364,12 +317,19 @@ function tptCloseAttachModal() {
 }
 
 function tptRemoveLinkedFile(id) {
+  const removed = tptState.linkedFiles.find(f => String(f.id) === String(id));
   tptState.linkedFiles = tptState.linkedFiles.filter(f => String(f.id) !== String(id));
+  if (removed && removed.name) {
+    tptState.records = tptState.records.filter(r => r._sourceFileId !== String(id));
+  }
   if (!tptState.linkedFiles.length) {
-    tptState.records = _tptDefaultRecords();
-    tptState.linkedFiles = [{ id: "sample", name: "Sample Multi-Month Dataset", isPrimary: true }];
-    tptState.isSampleData = true;
-    tptState.lastUpdated = "Sample Data (upload .xlsx to replace)";
+    tptState.records = [];
+    tptState.selectedEmpId = null;
+    tptState.selectedAttEmpId = null;
+    tptState.msgEmail = "";
+    tptState.msgBody = "";
+    tptState.filters.year = "";
+    tptState.lastUpdated = "No data uploaded yet";
   }
   _tptSavePersisted();
   renderMain();
@@ -534,14 +494,11 @@ function tptHandleFileUpload(input) {
       const data = new Uint8Array(e.target.result);
       const wb = XLSX.read(data, { type: "array" });
       const { parsedRecords, years } = _tptParseWorkbookIntoRecords(wb, file.name);
-      if (tptState.isSampleData) {
-        tptState.records = parsedRecords;
-        tptState.linkedFiles = [{ id: String(Date.now()), name: file.name, isPrimary: true }];
-        tptState.isSampleData = false;
-      } else {
-        tptState.records = tptState.records.concat(parsedRecords);
-        tptState.linkedFiles.push({ id: String(Date.now()), name: file.name, isPrimary: false });
-      }
+      const fileId = String(Date.now());
+      const tagged = parsedRecords.map(r => ({ ...r, _sourceFileId: fileId }));
+      tptState.records = tptState.records.concat(tagged);
+      tptState.linkedFiles.push({ id: fileId, name: file.name, isPrimary: tptState.linkedFiles.length === 0 });
+      tptState.isSampleData = false;
       tptState.filters.year = years[years.length - 1] || "";
       tptState.lastUpdated = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
       tptState.attachModalMode = null;
@@ -571,8 +528,8 @@ async function tptHandleLinkSheet() {
     const buf = await resp.arrayBuffer();
     const wb = XLSX.read(new Uint8Array(buf), { type: "array" });
     const { parsedRecords, years } = _tptParseWorkbookIntoRecords(wb, `Sheet ${sheetId.slice(0, 8)}...`);
-    tptState.records = tptState.isSampleData ? parsedRecords : tptState.records.concat(parsedRecords);
-    if (tptState.isSampleData) tptState.linkedFiles = [];
+    const tagged = parsedRecords.map(r => ({ ...r, _sourceFileId: sheetId }));
+    tptState.records = tptState.records.concat(tagged);
     tptState.linkedFiles.push({ id: sheetId, name: `Google Sheet (${sheetId.slice(0, 8)}...)`, isPrimary: tptState.linkedFiles.length === 0 });
     tptState.isSampleData = false;
     tptState.filters.year = years[years.length - 1] || "";
@@ -677,6 +634,14 @@ function tptRevokeUserAccess(email) {
 
 // ── RENDER ─────────────────────────────────────────────────────────────────
 function buildTeamPerfTracker() {
+  if (typeof isCurrentActorAssociate === "function" && isCurrentActorAssociate()) {
+    return '<div class="card" style="text-align:center;padding:48px 24px;border:1px solid #EF444444;background:#1E293B;">'
+      + '<div style="font-size:38px;margin-bottom:10px;">🔒</div>'
+      + '<div style="font-size:16px;font-weight:800;color:#F8FAFC;margin-bottom:6px;">Team Lead Section — Restricted Access</div>'
+      + '<div style="font-size:12px;color:#94A3B8;max-width:420px;margin:0 auto;line-height:1.5;">'
+        + 'Associates cannot view Team Lead dashboards, Performance Tracker data, or meetings.'
+      + '</div></div>';
+  }
   const opts = _tptGetFilterOptions();
   if (!tptState.filters.year && opts.years.length) {
     tptState.filters.year = opts.years[opts.years.length - 1];
@@ -749,6 +714,19 @@ function buildTeamPerfTracker() {
   </nav>`;
 
   html += `<main class="tpt-main-container">`;
+
+  if (!tptState.records.length && tptState.activeTab !== "admin") {
+    html += `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:rgba(15,23,42,0.72);border:1px dashed rgba(96,165,250,0.45);border-radius:10px;padding:14px 16px;">
+      <div>
+        <div style="font-size:13px;font-weight:700;color:#f8fafc;">No performance data uploaded yet</div>
+        <div style="font-size:11px;color:#94a3b8;margin-top:3px;">Click <strong>Attach Year File</strong> (.xlsx / .xls / .csv) or <strong>Attach Link</strong> to load fresh <code>PD [Month] [Year]</code> &amp; <code>A [Month] [Year]</code> sheets.</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="tpt-select-action-btn" style="padding:0 14px;" onclick="tptOpenAttachModal('file')">📎 Attach Year File</button>
+        <button type="button" class="tpt-header-btn" onclick="tptOpenAttachModal('link')">🔗 Attach Link</button>
+      </div>
+    </div>`;
+  }
 
   // Filter Card (hidden on Admin & Attendance tabs)
   if (tptState.activeTab !== "admin" && tptState.activeTab !== "attendance") {
@@ -1217,10 +1195,12 @@ function buildTeamPerfTracker() {
             </div>`}
         <div style="border-top:1px solid #e2e8f0;padding-top:10px;margin-top:12px;">
           <div style="font-size:11.5px;font-weight:700;color:#475569;margin-bottom:6px;">Connected Workbooks</div>
-          ${tptState.linkedFiles.map(f => `<div class="tpt-attached-item">
-            <span><strong>${htmlSafe(f.name)}</strong> ${f.isPrimary ? '<em style="color:#16a34a;">(Primary)</em>' : ""}</span>
-            ${!f.isPrimary ? `<button type="button" class="tpt-remove-btn" onclick="tptRemoveLinkedFile('${esc(f.id)}')">Remove</button>` : ""}
-          </div>`).join("")}
+          ${tptState.linkedFiles.length
+            ? tptState.linkedFiles.map(f => `<div class="tpt-attached-item">
+                <span><strong>${htmlSafe(f.name)}</strong> ${f.isPrimary ? '<em style="color:#16a34a;">(Primary)</em>' : ""}</span>
+                <button type="button" class="tpt-remove-btn" onclick="tptRemoveLinkedFile('${esc(f.id)}')">Remove</button>
+              </div>`).join("")
+            : `<div style="font-size:11px;color:#64748b;padding:4px 0;">No workbooks attached yet.</div>`}
         </div>
       </div>
     </div>`;

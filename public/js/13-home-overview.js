@@ -5,23 +5,29 @@ function buildHome() {
   const dayName  = new Date(today+"T12:00:00").toLocaleDateString("en-US",{weekday:"long"});
 
   // ── Filter employees by active Overview subsection ─
+  const viewerIsAssoc = typeof isCurrentActorAssociate === "function" && isCurrentActorAssociate();
+  // Associates can NEVER see Team Lead members or data
+  const baseEmps = viewerIsAssoc
+    ? employees.filter(e => getEmpRole(e) !== "Team Lead")
+    : employees;
   const visibleEmps     = homeRoleFilter === "all"
-    ? employees
-    : employees.filter(e => getEmpRole(e) === homeRoleFilter);
+    ? baseEmps
+    : baseEmps.filter(e => getEmpRole(e) === homeRoleFilter);
   const roleLabelText   = homeRoleFilter === "all" ? "team" : homeRoleFilter + "s";
 
   // ── Compute alerts ────────────────────────────────
   const notLoggedToday  = visibleEmps.filter(e => !entries.some(x => x.employee===e && x.date===today));
-  const overdueAppeals  = appealRecords.filter(a => a.status==="Pending" && a.appeal_deadline && a.appeal_deadline < today && (homeRoleFilter==="all" || getEmpRole(a.employee)===homeRoleFilter));
+  const overdueAppeals  = appealRecords.filter(a => a.status==="Pending" && a.appeal_deadline && a.appeal_deadline < today && (!viewerIsAssoc || getEmpRole(a.employee)!=="Team Lead") && (homeRoleFilter==="all" || getEmpRole(a.employee)===homeRoleFilter));
   const nearDeadline    = appealRecords.filter(a => {
     if(a.status!=="Pending" || !a.appeal_deadline) return false;
+    if(viewerIsAssoc && getEmpRole(a.employee)==="Team Lead") return false;
     if(homeRoleFilter!=="all" && getEmpRole(a.employee)!==homeRoleFilter) return false;
     const daysLeft = Math.ceil((new Date(a.appeal_deadline)-new Date(today))/(1000*60*60*24));
     return daysLeft >= 0 && daysLeft <= 3;
   });
-  const aging90Issues   = issues.filter(i => i.status==="In Progress" && i.aging_90_plus==="Yes" && (homeRoleFilter==="all" || getEmpRole(i.employee)===homeRoleFilter));
-  const openIssues      = issues.filter(i => i.status==="In Progress" && (homeRoleFilter==="all" || getEmpRole(i.employee)===homeRoleFilter));
-  const pendingAppeals  = appealRecords.filter(a => a.status==="Pending" && (homeRoleFilter==="all" || getEmpRole(a.employee)===homeRoleFilter));
+  const aging90Issues   = issues.filter(i => i.status==="In Progress" && i.aging_90_plus==="Yes" && (!viewerIsAssoc || getEmpRole(i.employee)!=="Team Lead") && (homeRoleFilter==="all" || getEmpRole(i.employee)===homeRoleFilter));
+  const openIssues      = issues.filter(i => i.status==="In Progress" && (!viewerIsAssoc || getEmpRole(i.employee)!=="Team Lead") && (homeRoleFilter==="all" || getEmpRole(i.employee)===homeRoleFilter));
+  const pendingAppeals  = appealRecords.filter(a => a.status==="Pending" && (!viewerIsAssoc || getEmpRole(a.employee)!=="Team Lead") && (homeRoleFilter==="all" || getEmpRole(a.employee)===homeRoleFilter));
   const totalAlerts     = notLoggedToday.length + overdueAppeals.length + aging90Issues.length + nearDeadline.length;
 
   // ── MTD pace ──────────────────────────────────────
@@ -69,10 +75,10 @@ function buildHome() {
   const allBtnActive = homeRoleFilter === "all";
   let roleTabsHtml = '<button onclick="switchHomeRole(\'all\')" style="display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:8px;border:1px solid '+(allBtnActive?'#3B82F6':'#334155')+';background:'+(allBtnActive?'#3B82F6':'#1E293B')+';color:'+(allBtnActive?'#fff':'#94A3B8')+';font-size:12px;font-weight:'+(allBtnActive?'700':'500')+';cursor:pointer;transition:all 0.15s;">'
     +'<span>👥 All Members</span>'
-    +'<span style="background:'+(allBtnActive?'#FFFFFF33':'#0F172A')+';color:'+(allBtnActive?'#fff':'#64748B')+';border-radius:10px;padding:1px 7px;font-size:10px;font-weight:700;">'+employees.length+'</span>'
+    +'<span style="background:'+(allBtnActive?'#FFFFFF33':'#0F172A')+';color:'+(allBtnActive?'#fff':'#64748B')+';border-radius:10px;padding:1px 7px;font-size:10px;font-weight:700;">'+baseEmps.length+'</span>'
   +'</button>';
-  TEAM_ROLES.forEach(r => {
-    const cnt = employees.filter(e => getEmpRole(e) === r.id).length;
+  TEAM_ROLES.filter(r => !viewerIsAssoc || r.id !== "Team Lead").forEach(r => {
+    const cnt = baseEmps.filter(e => getEmpRole(e) === r.id).length;
     const isAct = homeRoleFilter === r.id;
     roleTabsHtml += '<button onclick="switchHomeRole(\''+r.id+'\')" style="display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:8px;border:1px solid '+(isAct?r.color:'#334155')+';background:'+(isAct?r.bg:'#1E293B')+';color:'+(isAct?r.color:'#94A3B8')+';font-size:12px;font-weight:'+(isAct?'700':'500')+';cursor:pointer;transition:all 0.15s;">'
       +'<span>'+r.icon+' '+r.label+'</span>'
@@ -82,12 +88,12 @@ function buildHome() {
 
   // Team Lead section: Team Lead Dashboard + Practice Finding Tracker + CA Agenda subsections
   if (homeRoleFilter === "Team Lead") {
-    const isDash   = tlSubView === "dashboard";
-    const isPf     = tlSubView === "pf";
+    const isDash   = tlSubView === "dashboard" && !viewerIsAssoc;
     const isAgenda = tlSubView === "agenda";
+    const isPf     = tlSubView === "pf" || (viewerIsAssoc && tlSubView === "dashboard");
     const agendaLocked = typeof isAgendaRestricted === "function" && isAgendaRestricted();
     const subTabsHtml = '<div style="display:flex;align-items:center;gap:6px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid #1E293B;flex-wrap:wrap;">'
-      + '<button onclick="switchTeamLeadSubView(\'dashboard\')" style="padding:7px 14px;border-radius:7px;border:1px solid '+(isDash?'#3B82F6':'#334155')+';background:'+(isDash?'#3B82F6':'#0F172A')+';color:'+(isDash?'#fff':'#94A3B8')+';font-size:12px;font-weight:'+(isDash?'700':'500')+';cursor:pointer;">📊 Team Lead Dashboard</button>'
+      + (viewerIsAssoc ? '' : '<button onclick="switchTeamLeadSubView(\'dashboard\')" style="padding:7px 14px;border-radius:7px;border:1px solid '+(isDash?'#3B82F6':'#334155')+';background:'+(isDash?'#3B82F6':'#0F172A')+';color:'+(isDash?'#fff':'#94A3B8')+';font-size:12px;font-weight:'+(isDash?'700':'500')+';cursor:pointer;">📊 Team Lead Dashboard</button>')
       + '<button onclick="switchTeamLeadSubView(\'pf\')" style="padding:7px 14px;border-radius:7px;border:1px solid '+(isPf?'#3B82F6':'#334155')+';background:'+(isPf?'#3B82F6':'#0F172A')+';color:'+(isPf?'#fff':'#94A3B8')+';font-size:12px;font-weight:'+(isPf?'700':'500')+';cursor:pointer;">🔍 Practice Finding Tracker'
         + ' <span style="background:'+(isPf?'#FFFFFF33':'#1E293B')+';color:'+(isPf?'#fff':'#60A5FA')+';border-radius:10px;padding:1px 7px;font-size:10px;font-weight:700;margin-left:4px;">'+practiseFindings.length+'</span>'
       + '</button>'
@@ -197,6 +203,7 @@ function buildHome() {
     const mcs   = rs.byType.mcs   || 0;
     const audit = rs.byType.audit || 0;
     const curRole = getEmpRole(e);
+    const curEmail = typeof getEmpEmail === "function" ? getEmpEmail(e) : "";
     const rm = getRoleMeta(curRole);
     const rangeLabel = isSingleDay
       ? (hasEntries ? rangeUtil.toFixed(0) + "% util" : "No entries")
@@ -206,6 +213,7 @@ function buildHome() {
         +'<div style="width:32px;height:32px;border-radius:50%;background:'+uc+'22;border:2px solid '+(hasEntries?uc:"#334155")+';display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:'+(hasEntries?uc:"#475569")+';flex-shrink:0;">'+e[0].toUpperCase()+'</div>'
         +'<div style="flex:1;min-width:0;">'
           +'<div style="font-size:12px;font-weight:700;color:#F1F5F9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+e+'</div>'
+          +(curEmail ? '<div style="font-size:9px;color:#64748B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">'+htmlSafe(curEmail)+'</div>' : '')
           +'<div style="font-size:9px;color:'+(hasEntries?uc:"#475569")+';margin-top:1px;">'+rangeLabel+'</div>'
         +'</div>'
         +'<div style="font-size:18px;font-weight:800;color:'+(hasEntries?uc:"#334155")+';">'+(hasEntries?rangeUtil.toFixed(0)+"%":"—")+'</div>'
@@ -223,9 +231,10 @@ function buildHome() {
     +'</div>';
   };
 
-  const rolesToShow = homeRoleFilter === "all" ? TEAM_ROLES : TEAM_ROLES.filter(r => r.id === homeRoleFilter);
+  const rolesToShow = (homeRoleFilter === "all" ? TEAM_ROLES : TEAM_ROLES.filter(r => r.id === homeRoleFilter))
+    .filter(r => !viewerIsAssoc || r.id !== "Team Lead");
   const groupedSectionsHtml = rolesToShow.map(r => {
-    const members = employees.filter(e => getEmpRole(e) === r.id);
+    const members = baseEmps.filter(e => getEmpRole(e) === r.id);
     const activeCnt = members.filter(e => entries.some(x => x.employee===e && x.date>=homeFrom && x.date<=homeTo)).length;
     const grpUtil = activeCnt
       ? members.reduce((s,e) => { const rs=getRangeStats(e,homeFrom,homeTo); return s + (rs.days>0?rs.avgUtil:0); }, 0) / activeCnt

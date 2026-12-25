@@ -130,7 +130,8 @@ async function handleGoogleCredential(response) {
       username: data.username,
       email: data.email || data.username,
       displayName: data.display_name || data.username,
-      role: data.role || "member",
+      employeeName: data.employee_name || data.display_name || null,
+      role: data.role || "Associate",
       authProvider: "google",
       loggedInAt: Date.now(),
     });
@@ -237,6 +238,15 @@ async function bootApp() {
   try {
     await loadPublicConfig();
     await loadAll();
+    // Auto-select the signed-in employee when logging in via Google email
+    const sess = getSession();
+    if (sess && sess.authProvider === "google") {
+      const matched = employees.find(e =>
+        (sess.email && getEmpEmail(e) === sess.email.toLowerCase()) ||
+        (sess.employeeName && e.toLowerCase() === sess.employeeName.toLowerCase())
+      );
+      if (matched) currentEmp = matched;
+    }
     lastFingerprint = dataFingerprint();
     document.getElementById("loading-screen").style.display = "none";
     document.getElementById("app-screen").style.display = "flex";

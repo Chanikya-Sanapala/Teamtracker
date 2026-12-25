@@ -67,14 +67,18 @@
         <!-- EMPLOYEES -->
         <div class="sec-lbl">TEAM MEMBERS</div>
         <div id="emp-list"></div>
-        <div class="add-box">
-          <input class="sinp" id="new-emp" placeholder="Add employee name..." onkeydown="if(event.key==='Enter')addEmp()"/>
+        <div class="add-box" id="add-emp-box">
+          <input class="sinp" id="new-emp" placeholder="Employee name..." onkeydown="if(event.key==='Enter')document.getElementById('new-emp-email').focus()"/>
+          <input class="sinp" id="new-emp-email" type="email" placeholder="Company email (@infinx.com)..." style="margin-top:4px;" onkeydown="if(event.key==='Enter')addEmp()"/>
           <select class="sinp" id="new-emp-role" style="margin-top:4px;cursor:pointer;">
             <option value="Associate">Role: Associate</option>
             <option value="Team Lead">Role: Team Lead</option>
             <option value="Manager">Role: Manager</option>
           </select>
           <button class="btn-add" onclick="addEmp()">+ Add Employee</button>
+        </div>
+        <div id="add-emp-locked" style="display:none;margin-top:8px;padding:7px 9px;background:#0F172A;border:1px dashed #334155;border-radius:7px;font-size:10px;color:#64748B;text-align:center;">
+          🔒 Only Team Lead can add employees
         </div>
 
         <!-- NAV -->

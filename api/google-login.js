@@ -77,12 +77,46 @@ module.exports = async function handler(req, res) {
       });
     }
 
+    // Check if email is registered by a Team Lead in Supabase `employees` table
+    // (unless listed in optional ADMIN_EMAILS env var for bootstrapping)
+    const adminEmails = (process.env.ADMIN_EMAILS || '')
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean);
+    const isAdminEmail = adminEmails.includes(email);
+
+    let empRecord = null;
+    const sbUrl = (process.env.SUPABASE_URL || '').replace(/\/rest\/v1\/?$/i, '').replace(/\/$/, '');
+    const sbKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || '';
+    if (sbUrl && sbKey && !isAdminEmail) {
+      try {
+        const empResp = await fetch(
+          `${sbUrl}/rest/v1/employees?email=eq.${encodeURIComponent(email)}&select=id,name,email,role&limit=1`,
+          { headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` } }
+        );
+        if (empResp.ok) {
+          const rows = await empResp.json();
+          if (Array.isArray(rows) && rows.length > 0) {
+            empRecord = rows[0];
+          } else {
+            return res.status(403).json({
+              success: false,
+              error: 'Access denied. Your email is not registered by a Team Lead.',
+            });
+          }
+        }
+      } catch (_e) {
+        // If Supabase lookup fails due to missing email column, fall back gracefully
+      }
+    }
+
     return res.status(200).json({
       success: true,
       username: email,
       email,
-      display_name: payload.name || email.split('@')[0],
-      role: 'member',
+      display_name: (empRecord && empRecord.name) || payload.name || email.split('@')[0],
+      role: (empRecord && empRecord.role) || (isAdminEmail ? 'Team Lead' : 'Associate'),
+      employee_name: empRecord ? empRecord.name : null,
       auth_provider: 'google',
     });
   } catch (err) {

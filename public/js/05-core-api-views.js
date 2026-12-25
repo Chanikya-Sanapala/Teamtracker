@@ -53,10 +53,13 @@ async function loadAll() {
   ]);
   employees      = emps.map(r => r.name);
   const localRoles = _loadLocalEmpRoles();
+  const localEmails = _loadLocalEmpEmails();
   employeeRoles  = {};
+  employeeEmails = {};
   emps.forEach(r => {
     const valid = TEAM_ROLES.some(t => t.id === r.role);
     employeeRoles[r.name] = valid ? r.role : (localRoles[r.name] || "Associate");
+    employeeEmails[r.name] = (r.email || localEmails[r.name] || "").toLowerCase();
   });
   entries        = ents;
   issues         = iss;
@@ -141,11 +144,24 @@ function notify(msg, type) {
 
 // ── EMPLOYEES ──────────────────────────────────────
 const EMP_ROLES_KEY = "teamego_emp_roles_v1";
+const EMP_EMAILS_KEY = "teamego_emp_emails_v1";
 function _loadLocalEmpRoles() {
   try { return JSON.parse(localStorage.getItem(EMP_ROLES_KEY) || "{}") || {}; } catch(e) { return {}; }
 }
 function _saveLocalEmpRoles(map) {
   try { localStorage.setItem(EMP_ROLES_KEY, JSON.stringify(map)); } catch(e) {}
+}
+function _loadLocalEmpEmails() {
+  try { return JSON.parse(localStorage.getItem(EMP_EMAILS_KEY) || "{}") || {}; } catch(e) { return {}; }
+}
+function _saveLocalEmpEmails(map) {
+  try { localStorage.setItem(EMP_EMAILS_KEY, JSON.stringify(map)); } catch(e) {}
+}
+function getEmpEmail(name) {
+  return (employeeEmails[name] || "").trim().toLowerCase();
+}
+function isCurrentActorAssociate() {
+  return !!(currentEmp && getEmpRole(currentEmp) === "Associate");
 }
 function getEmpRole(name) {
   const r = employeeRoles[name];
@@ -155,6 +171,9 @@ function getRoleMeta(roleId) {
   return TEAM_ROLES.find(t => t.id === roleId) || TEAM_ROLES[2];
 }
 async function setEmpRole(name, role) {
+  if (isCurrentActorAssociate()) {
+    return notify("Only Team Lead or Manager can change roles.", "warn");
+  }
   if(!TEAM_ROLES.some(t => t.id === role)) return;
   employeeRoles[name] = role;
   const local = _loadLocalEmpRoles();
@@ -170,24 +189,46 @@ async function setEmpRole(name, role) {
   renderAll();
 }
 async function addEmp() {
+  if (isCurrentActorAssociate()) {
+    return notify("Only Team Lead can add new employees.", "warn");
+  }
   const n = document.getElementById("new-emp").value.trim();
+  const emailEl = document.getElementById("new-emp-email");
+  const email = emailEl ? emailEl.value.trim().toLowerCase() : "";
   const roleEl = document.getElementById("new-emp-role");
   const role = roleEl && TEAM_ROLES.some(t => t.id === roleEl.value) ? roleEl.value : "Associate";
-  if(!n) return notify("Enter a name","err");
+  if(!n) return notify("Enter employee name","err");
   if(employees.includes(n)) return notify("Already exists","err");
+  if(role === "Associate" && !email) {
+    return notify("Email ID is required when adding an Associate","err");
+  }
+  if(email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return notify("Enter a valid email address","err");
+  }
+  if(email) {
+    const dupEmail = Object.keys(employeeEmails).find(k => (employeeEmails[k] || "").toLowerCase() === email);
+    if(dupEmail) return notify("Email already assigned to " + dupEmail,"err");
+  }
   try {
+    const payload = email ? { name:n, role, email } : { name:n, role };
     try {
-      await sbPost("employees",{name:n, role});
+      await sbPost("employees", payload);
     } catch(colErr) {
-      if(/role/i.test(colErr.message || "")) await sbPost("employees",{name:n});
+      if(/role|email/i.test(colErr.message || "")) await sbPost("employees",{name:n});
       else throw colErr;
     }
-    const local = _loadLocalEmpRoles();
-    local[n] = role;
-    _saveLocalEmpRoles(local);
-    await loadAll(); currentEmp=n;
+    const localRoles = _loadLocalEmpRoles();
+    localRoles[n] = role;
+    _saveLocalEmpRoles(localRoles);
+    if(email) {
+      const localEmails = _loadLocalEmpEmails();
+      localEmails[n] = email;
+      _saveLocalEmpEmails(localEmails);
+    }
+    await loadAll();
     document.getElementById("new-emp").value="";
-    renderAll(); notify(n+" added as "+role);
+    if(emailEl) emailEl.value="";
+    renderAll(); notify(n+" added as "+role+(email ? " ("+email+")" : ""));
   } catch(e){ notify("Error: "+e.message,"err"); }
 }
 async function removeEmp(name) {
@@ -258,8 +299,9 @@ function switchTeamLeadSubView(sub) {
   const arrow = document.getElementById("tl-dropdown-arrow");
   if (menu)  menu.style.display = "flex";
   if (arrow) arrow.textContent  = "▾";
-  if (tlSubView === "agenda" && typeof isAgendaRestricted === "function" && isAgendaRestricted()) {
-    notify("Only Team Lead can access CA Meeting Agenda.", "warn");
+  if (isCurrentActorAssociate() && tlSubView !== "pf") {
+    notify("Associates cannot access Team Lead data. Showing Practice Finding Tracker.", "warn");
+    tlSubView = "pf";
   }
   if (tlSubView !== "pf") selectedPfPracticeIssues = "";
   switchView("home");
@@ -307,9 +349,24 @@ function switchView(v) {
 
 // ── RENDER SIDEBAR ─────────────────────────────────
 function renderSidebar() {
+  const isAssoc = isCurrentActorAssociate();
+  const addBox = document.getElementById("add-emp-box");
+  const addLock = document.getElementById("add-emp-locked");
+  if (addBox)  addBox.style.display  = isAssoc ? "none" : "block";
+  if (addLock) addLock.style.display = isAssoc ? "block" : "none";
+
+  const tlDashBtn   = document.getElementById("nav-home-tl-dash");
+  const tlAgendaBtn = document.getElementById("nav-home-tl-agenda");
+  if (tlDashBtn)   tlDashBtn.style.display   = isAssoc ? "none" : "block";
+  if (tlAgendaBtn) tlAgendaBtn.style.display = isAssoc ? "none" : "block";
+
   const el = document.getElementById("emp-list"); if(!el) return;
   if(!employees.length){ el.innerHTML='<div class="empty">No employees yet</div>'; return; }
-  el.innerHTML = employees.map(e => {
+  // Associates cannot see Team Lead members in the sidebar list
+  const visibleSidebarEmps = isAssoc
+    ? employees.filter(e => getEmpRole(e) !== "Team Lead")
+    : employees;
+  el.innerHTML = visibleSidebarEmps.map(e => {
     const u=calcUtil(e,todayStr()); const uc=uCol(u); const ac=e===currentEmp;
     const rm=getRoleMeta(getEmpRole(e));
     return '<div class="emp-item'+(ac?" active":"")+'" onclick="selectEmp(\''+esc(e)+'\')">'
@@ -318,7 +375,7 @@ function renderSidebar() {
         +'<div class="emp-nm">'+e+'</div>'
         +'<div class="emp-st" style="color:'+(u>0?uc:"#475569")+'">'+(u>0?u.toFixed(0)+"% today":"No entries")+' · <span style="color:'+rm.color+';">'+rm.label+'</span></div>'
       +'</div>'
-      +'<button class="xbtn" onclick="event.stopPropagation();removeEmp(\''+esc(e)+'\')">&#215;</button>'
+      +(isAssoc ? '' : '<button class="xbtn" onclick="event.stopPropagation();removeEmp(\''+esc(e)+'\')">&#215;</button>')
     +'</div>';
   }).join("");
 }

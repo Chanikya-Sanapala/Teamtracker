@@ -47,6 +47,7 @@ const TEAM_ROLES = [
 ];
 let employees = [], entries = [], currentEmp = "", currentView = "log";
 let employeeRoles = {}; // name -> "Manager" | "Team Lead" | "Associate"
+let employeeEmails = {}; // name -> "user@infinx.com"
 let homeRoleFilter = "all"; // "all" | "Manager" | "Team Lead" | "Associate"
 let tlSubView = "dashboard"; // "dashboard" | "pf" | "agenda"
 let tlDropdownOpen = true;

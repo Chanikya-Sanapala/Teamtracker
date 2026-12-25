@@ -47,7 +47,99 @@ function showLogin() {
   document.getElementById("app-screen").style.display    = "none";
   const nag = document.getElementById("todo-nag-bar");
   if(nag) nag.style.display = "none";
+  initGoogleSignIn();
   setTimeout(() => { const u = document.getElementById("login-username"); if(u) u.focus(); }, 100);
+}
+
+let _googleBtnRendered = false;
+function notifyGoogleNotConfigured() {
+  const errEl = document.getElementById("login-err");
+  if (errEl) {
+    errEl.textContent = "Google Sign-In requires GOOGLE_CLIENT_ID in .env / Vercel Environment Variables.";
+  }
+}
+
+async function initGoogleSignIn() {
+  const btnContainer = document.getElementById("google-signin-btn");
+  const fallbackBtn  = document.getElementById("google-fallback-btn");
+  if (!btnContainer) return;
+
+  try {
+    await loadPublicConfig();
+  } catch (e) { /* keep login visible even if config call fails */ }
+
+  if (!GOOGLE_CLIENT_ID) {
+    btnContainer.innerHTML = "";
+    if (fallbackBtn) fallbackBtn.style.display = "flex";
+    return;
+  }
+
+  if (fallbackBtn) fallbackBtn.style.display = "none";
+
+  const renderBtn = () => {
+    if (_googleBtnRendered) return;
+    if (!(window.google && window.google.accounts && window.google.accounts.id)) {
+      setTimeout(renderBtn, 250);
+      return;
+    }
+    window.google.accounts.id.initialize({
+      client_id: GOOGLE_CLIENT_ID,
+      callback: handleGoogleCredential,
+      hd: ALLOWED_EMAIL_DOMAIN || "infinx.com",
+      auto_select: false,
+      cancel_on_tap_outside: true,
+    });
+    window.google.accounts.id.renderButton(btnContainer, {
+      type: "standard",
+      theme: "outline",
+      size: "large",
+      text: "signin_with",
+      shape: "rectangular",
+      width: 294,
+    });
+    _googleBtnRendered = true;
+  };
+  renderBtn();
+}
+
+async function handleGoogleCredential(response) {
+  const errEl = document.getElementById("login-err");
+  if (errEl) errEl.textContent = "";
+
+  if (!response || !response.credential) {
+    if (errEl) errEl.textContent = "Google sign-in was cancelled or returned no credential.";
+    return;
+  }
+
+  try {
+    const resp = await fetch("/api/google-login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ credential: response.credential }),
+    });
+    const data = await resp.json();
+
+    if (!resp.ok || !data.success) {
+      if (errEl) {
+        errEl.textContent = data.error || `Only @${ALLOWED_EMAIL_DOMAIN || "infinx.com"} company email accounts are allowed.`;
+      }
+      return;
+    }
+
+    saveSession({
+      username: data.username,
+      email: data.email || data.username,
+      displayName: data.display_name || data.username,
+      role: data.role || "member",
+      authProvider: "google",
+      loggedInAt: Date.now(),
+    });
+    logAuditEvent("LOGIN_GOOGLE", data.username);
+    document.getElementById("login-screen").style.display = "none";
+    await bootApp();
+  } catch (e) {
+    if (errEl) errEl.textContent = "Connection error during Google sign-in. Please try again.";
+  }
 }
 
 function logoutUser() {

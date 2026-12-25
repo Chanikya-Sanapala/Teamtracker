@@ -10,6 +10,7 @@
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="./js/00-pdf-worker.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
 
@@ -26,6 +27,18 @@
     <label class="login-lbl">Password</label>
     <input class="login-inp" id="login-password" type="password" placeholder="Enter your password" autocomplete="current-password" onkeydown="if(event.key==='Enter')submitLogin()"/>
     <button class="login-btn" id="login-btn" onclick="submitLogin()">Sign In</button>
+    <div style="display:flex;align-items:center;gap:10px;margin:16px 0 12px;">
+      <div style="flex:1;height:1px;background:#334155;"></div>
+      <span style="font-size:10px;color:#64748B;text-transform:uppercase;letter-spacing:1px;">or company SSO</span>
+      <div style="flex:1;height:1px;background:#334155;"></div>
+    </div>
+    <div id="google-signin-wrap" style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+      <div id="google-signin-btn"></div>
+      <button type="button" id="google-fallback-btn" onclick="notifyGoogleNotConfigured()" style="display:none;width:100%;align-items:center;justify-content:center;gap:8px;background:#F8FAFC;border:1px solid #CBD5E1;border-radius:8px;padding:10px 12px;color:#0F172A;font-size:13px;font-weight:700;cursor:pointer;">
+        <span style="font-weight:900;color:#4285F4;">G</span> Sign in with Google (@infinx.com)
+      </button>
+      <div style="font-size:10px;color:#64748B;text-align:center;">Only <strong>@infinx.com</strong> company email accounts are allowed.</div>
+    </div>
     <div class="login-err" id="login-err"></div>
   </div>
 </div>

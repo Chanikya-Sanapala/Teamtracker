@@ -15,6 +15,8 @@ module.exports = async function handler(req, res) {
 
   const url = (process.env.SUPABASE_URL || '').replace(/\/rest\/v1\/?$/i, '').replace(/\/$/, '');
   const anonKey = process.env.SUPABASE_ANON_KEY || '';
+  const googleClientId = process.env.GOOGLE_CLIENT_ID || '';
+  const allowedEmailDomain = (process.env.ALLOWED_EMAIL_DOMAIN || 'infinx.com').trim().toLowerCase().replace(/^@/, '');
 
   if (!url || !anonKey) {
     return res.status(500).json({
@@ -23,5 +25,5 @@ module.exports = async function handler(req, res) {
   }
 
   res.setHeader('Cache-Control', 'no-store');
-  return res.status(200).json({ url, anonKey });
+  return res.status(200).json({ url, anonKey, googleClientId, allowedEmailDomain });
 };

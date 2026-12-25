@@ -1,6 +1,8 @@
 // Loaded dynamically from GET /api/config so no keys are hardcoded in Git.
 let SB_URL = "";
 let SB_KEY = "";
+let GOOGLE_CLIENT_ID = "";
+let ALLOWED_EMAIL_DOMAIN = "infinx.com";
 
 async function loadPublicConfig() {
   if (SB_URL && SB_KEY) return;
@@ -11,6 +13,8 @@ async function loadPublicConfig() {
   }
   SB_URL = data.url;
   SB_KEY = data.anonKey;
+  GOOGLE_CLIENT_ID = data.googleClientId || "";
+  ALLOWED_EMAIL_DOMAIN = (data.allowedEmailDomain || "infinx.com").toLowerCase();
 }
 
 const TASKS = [

@@ -278,6 +278,8 @@ async function saveAgendaRecord() {
   commitAgendaFormDate();
   if(!agendaForm.meeting_date || !agendaForm.employee || !agendaForm.ca_name.trim() || !agendaForm.agenda_title.trim())
     return notify("Complete meeting date, employee, CA name and agenda title","err");
+  if(typeof getEmpRole === "function" && getEmpRole(agendaForm.employee) !== "Team Lead")
+    return notify("Only Team Lead members can be assigned to CA Meeting Agenda.","err");
 
   const row = {
     meeting_date:   agendaForm.meeting_date,
@@ -664,6 +666,9 @@ async function runAgendaWordDownload() {
   }
 }
 
+function getAgendaTeamLeads() {
+  return employees.filter(e => typeof getEmpRole === "function" && getEmpRole(e) === "Team Lead");
+}
 function isAgendaRestricted() {
   if (!currentEmp) return false;
   return typeof getEmpRole === "function" && getEmpRole(currentEmp) === "Associate";
@@ -681,9 +686,15 @@ function buildAgendaRestrictedCard() {
 }
 function buildAgendaTracker() {
   if (isAgendaRestricted()) return buildAgendaRestrictedCard();
+  const teamLeads = getAgendaTeamLeads();
   if(!agendaFilter.from) agendaFilter.from = firstDayOfMonth();
   if(!agendaFilter.to) agendaFilter.to = todayStr();
-  if(!agendaForm.employee) agendaForm.employee = currentEmp;
+  if(!agendaForm.employee || !teamLeads.includes(agendaForm.employee)) {
+    agendaForm.employee = teamLeads[0] || "";
+  }
+  if(agendaFilter.emp !== "all" && !teamLeads.includes(agendaFilter.emp)) {
+    agendaFilter.emp = "all";
+  }
   if(!agendaFilter.from_display) agendaFilter.from_display = formatMMDDYYYY(agendaFilter.from);
   if(!agendaFilter.to_display) agendaFilter.to_display = formatMMDDYYYY(agendaFilter.to);
   if(!agendaForm.meeting_date_display) agendaForm.meeting_date_display = formatMMDDYYYY(agendaForm.meeting_date);
@@ -764,8 +775,8 @@ function buildAgendaTracker() {
     +'<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">'
       +'<input type="text" value="'+agendaFilter.search+'" placeholder="Search CA, practice or agenda topic" oninput="agendaFilter.search=this.value;renderMain()" style="flex:1;min-width:220px;background:#0F172A;border:1px solid #334155;border-radius:7px;padding:7px 11px;color:#E2E8F0;font-size:12px;outline:none;"/>'
       +'<select onchange="agendaFilter.emp=this.value;renderMain()" style="background:#0F172A;border:1px solid #334155;border-radius:7px;padding:7px 10px;color:#E2E8F0;font-size:12px;outline:none;cursor:pointer;">'
-        +'<option value="all"'+(agendaFilter.emp==="all"?' selected':'')+'>All Employees</option>'
-        +employees.map(e=>'<option value="'+e+'"'+(agendaFilter.emp===e?' selected':'')+'>'+e+'</option>').join("")
+        +'<option value="all"'+(agendaFilter.emp==="all"?' selected':'')+'>All Team Leads</option>'
+        +teamLeads.map(e=>'<option value="'+htmlSafe(e)+'"'+(agendaFilter.emp===e?' selected':'')+'>'+htmlSafe(e)+'</option>').join("")
       +'</select>'
       +'<div style="display:flex;align-items:center;gap:6px;background:#0F172A;border:1px solid #334155;border-radius:7px;padding:0 8px;">'
         +'<span style="font-size:12px;color:#94A3B8;">📅</span>'
@@ -793,7 +804,7 @@ function buildAgendaTracker() {
         : '')
       +'<div class="g2">'
         +'<div><label class="flbl" style="margin-top:0">Meeting Date</label><div style="display:flex;align-items:center;gap:10px;background:linear-gradient(180deg,#101926 0%,#0C1520 100%);border:1px solid #334155;border-radius:10px;padding:0 12px;min-height:44px;"><span style="font-size:14px;color:#5EEAD4;">📅</span><input class="finp" type="date" value="'+agendaForm.meeting_date+'" onchange="agendaForm.meeting_date=this.value;agendaForm.meeting_date_display=formatMMDDYYYY(this.value)" style="background:transparent;border:none;padding:10px 0;color:#E2E8F0;font-size:13px;outline:none;min-width:170px;"/><span style="margin-left:auto;font-size:10px;color:#64748B;white-space:nowrap;">Use calendar to select</span></div></div>'
-        +'<div><label class="flbl" style="margin-top:0">Employee</label><select class="fsel" onchange="agendaForm.employee=this.value">'+employees.map(e=>'<option value="'+e+'"'+(agendaForm.employee===e?' selected':'')+'>'+e+'</option>').join("")+'</select></div>'
+        +'<div><label class="flbl" style="margin-top:0">Team Lead</label><select class="fsel" onchange="agendaForm.employee=this.value">'+(teamLeads.length ? teamLeads.map(e=>'<option value="'+htmlSafe(e)+'"'+(agendaForm.employee===e?' selected':'')+'>'+htmlSafe(e)+'</option>').join("") : '<option value="">No Team Leads added</option>')+'</select></div>'
       +'</div>'
       +'<div class="g2">'
         +'<div><label class="flbl">CA Name</label><input class="finp" value="'+agendaForm.ca_name+'" placeholder="Client advisor name" oninput="agendaForm.ca_name=this.value"/></div>'

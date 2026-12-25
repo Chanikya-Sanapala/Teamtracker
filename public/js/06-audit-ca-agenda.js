@@ -258,6 +258,9 @@ function editAgenda(id) {
 }
 
 async function deleteAgenda(id) {
+  if (typeof isAgendaRestricted === "function" && isAgendaRestricted()) {
+    return notify("Only Team Lead can modify CA Meeting Agenda.", "warn");
+  }
   try {
     await sbDelete("ca_agenda","id=eq."+id);
     if(currentAgendaEditId===id) resetAgendaForm();
@@ -268,6 +271,9 @@ async function deleteAgenda(id) {
 }
 
 async function saveAgendaRecord() {
+  if (typeof isAgendaRestricted === "function" && isAgendaRestricted()) {
+    return notify("Only Team Lead can modify CA Meeting Agenda.", "warn");
+  }
   const wasEditing = !!currentAgendaEditId;
   commitAgendaFormDate();
   if(!agendaForm.meeting_date || !agendaForm.employee || !agendaForm.ca_name.trim() || !agendaForm.agenda_title.trim())
@@ -658,7 +664,23 @@ async function runAgendaWordDownload() {
   }
 }
 
+function isAgendaRestricted() {
+  if (!currentEmp) return false;
+  return typeof getEmpRole === "function" && getEmpRole(currentEmp) === "Associate";
+}
+function buildAgendaRestrictedCard() {
+  return '<div class="card" style="text-align:center;padding:48px 24px;border:1px solid #EF444444;background:#1E293B;">'
+    + '<div style="font-size:38px;margin-bottom:10px;">🔒</div>'
+    + '<div style="font-size:16px;font-weight:800;color:#F8FAFC;margin-bottom:6px;">CA Meeting Agenda — Restricted Access</div>'
+    + '<div style="font-size:12px;color:#94A3B8;max-width:420px;margin:0 auto 14px;line-height:1.5;">'
+      + 'Only <strong style="color:#60A5FA;">Team Lead</strong> (or Manager) can access and manage CA Meeting Agenda items. '
+      + 'You are currently viewing as <strong style="color:#F59E0B;">' + htmlSafe(currentEmp || "Associate") + ' (Associate)</strong>.'
+    + '</div>'
+    + '<button class="qbtn" onclick="switchTeamLeadSubView(\'pf\')" style="padding:8px 16px;">Go to Practice Finding Tracker →</button>'
+  + '</div>';
+}
 function buildAgendaTracker() {
+  if (isAgendaRestricted()) return buildAgendaRestrictedCard();
   if(!agendaFilter.from) agendaFilter.from = firstDayOfMonth();
   if(!agendaFilter.to) agendaFilter.to = todayStr();
   if(!agendaForm.employee) agendaForm.employee = currentEmp;

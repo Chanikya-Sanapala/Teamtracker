@@ -85,13 +85,14 @@ function buildHome() {
     const isDash   = tlSubView === "dashboard";
     const isPf     = tlSubView === "pf";
     const isAgenda = tlSubView === "agenda";
+    const agendaLocked = typeof isAgendaRestricted === "function" && isAgendaRestricted();
     const subTabsHtml = '<div style="display:flex;align-items:center;gap:6px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid #1E293B;flex-wrap:wrap;">'
       + '<button onclick="switchTeamLeadSubView(\'dashboard\')" style="padding:7px 14px;border-radius:7px;border:1px solid '+(isDash?'#3B82F6':'#334155')+';background:'+(isDash?'#3B82F6':'#0F172A')+';color:'+(isDash?'#fff':'#94A3B8')+';font-size:12px;font-weight:'+(isDash?'700':'500')+';cursor:pointer;">📊 Team Lead Dashboard</button>'
       + '<button onclick="switchTeamLeadSubView(\'pf\')" style="padding:7px 14px;border-radius:7px;border:1px solid '+(isPf?'#3B82F6':'#334155')+';background:'+(isPf?'#3B82F6':'#0F172A')+';color:'+(isPf?'#fff':'#94A3B8')+';font-size:12px;font-weight:'+(isPf?'700':'500')+';cursor:pointer;">🔍 Practice Finding Tracker'
         + ' <span style="background:'+(isPf?'#FFFFFF33':'#1E293B')+';color:'+(isPf?'#fff':'#60A5FA')+';border-radius:10px;padding:1px 7px;font-size:10px;font-weight:700;margin-left:4px;">'+practiseFindings.length+'</span>'
       + '</button>'
-      + '<button onclick="switchTeamLeadSubView(\'agenda\')" style="padding:7px 14px;border-radius:7px;border:1px solid '+(isAgenda?'#3B82F6':'#334155')+';background:'+(isAgenda?'#3B82F6':'#0F172A')+';color:'+(isAgenda?'#fff':'#94A3B8')+';font-size:12px;font-weight:'+(isAgenda?'700':'500')+';cursor:pointer;">🗓 CA Agenda'
-        + ' <span style="background:'+(isAgenda?'#FFFFFF33':'#1E293B')+';color:'+(isAgenda?'#fff':'#60A5FA')+';border-radius:10px;padding:1px 7px;font-size:10px;font-weight:700;margin-left:4px;">'+agendaRecords.length+'</span>'
+      + '<button onclick="switchTeamLeadSubView(\'agenda\')" style="padding:7px 14px;border-radius:7px;border:1px solid '+(isAgenda?'#3B82F6':'#334155')+';background:'+(isAgenda?'#3B82F6':'#0F172A')+';color:'+(isAgenda?'#fff':'#94A3B8')+';font-size:12px;font-weight:'+(isAgenda?'700':'500')+';cursor:pointer;">'+(agendaLocked?'🔒':'🗓')+' CA Agenda'
+        + (agendaLocked ? '' : ' <span style="background:'+(isAgenda?'#FFFFFF33':'#1E293B')+';color:'+(isAgenda?'#fff':'#60A5FA')+';border-radius:10px;padding:1px 7px;font-size:10px;font-weight:700;margin-left:4px;">'+agendaRecords.length+'</span>')
       + '</button>'
     + '</div>';
 

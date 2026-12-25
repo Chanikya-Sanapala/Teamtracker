@@ -258,6 +258,9 @@ function switchTeamLeadSubView(sub) {
   const arrow = document.getElementById("tl-dropdown-arrow");
   if (menu)  menu.style.display = "flex";
   if (arrow) arrow.textContent  = "▾";
+  if (tlSubView === "agenda" && typeof isAgendaRestricted === "function" && isAgendaRestricted()) {
+    notify("Only Team Lead can access CA Meeting Agenda.", "warn");
+  }
   if (tlSubView !== "pf") selectedPfPracticeIssues = "";
   switchView("home");
 }

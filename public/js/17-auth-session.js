@@ -148,6 +148,7 @@ function logoutUser() {
   const session = getSession();
   if(session) logAuditEvent("LOGOUT", session.username);
   clearTimeout(inactivityTimer);
+  todoItems = [];
   clearSession();
   showLogin();
 }

@@ -37,12 +37,13 @@ const PRIO_ORDER = { high: 0, medium: 1, low: 2 };
 
 function todoOwner() {
   const s = getSession();
-  return (s && s.username) ? s.username : "guest";
+  const raw = (s && (s.email || s.username)) ? String(s.email || s.username).trim().toLowerCase() : "guest";
+  return raw || "guest";
 }
 
 function todoVisible() {
   const me = todoOwner();
-  return todoItems.filter(t => todoScope === "all" || (t.owner || "") === me);
+  return todoItems.filter(t => String(t.owner || "").trim().toLowerCase() === me);
 }
 
 // "14:30:00" / "14:30" → "2:30 PM"
@@ -258,10 +259,10 @@ function buildTodoView() {
     overdue: overdue.length
   };
 
-  let html = '<div class="page-hdr"><div><div class="page-name">✅ To-Do List</div>'
+  let html = '<div class="page-hdr"><div><div class="page-name">✅ My To-Do List</div>'
     + '<div class="page-date">' + counts.active + ' active · ' + counts.done + ' done'
     + (counts.overdue ? ' · <span style="color:#EF4444;font-weight:700;">' + counts.overdue + ' overdue</span>' : '')
-    + ' · <span style="color:#10B981;">☁ synced</span></div></div>'
+    + ' · <span style="color:#10B981;">☁ private &amp; synced</span></div></div>'
     + '<button class="sub-btn" style="width:auto;padding:9px 18px;margin-top:0;" onclick="openTodoModal()">+ Add Task</button>'
     + '</div>';
 
@@ -281,10 +282,7 @@ function buildTodoView() {
     + fBtn("high",    "🔴 High")
     + fBtn("medium",  "🟡 Medium")
     + fBtn("low",     "🟢 Low")
-    + '<select class="todo-sort-sel" onchange="setTodoScope(this.value)">'
-      + '<option value="mine"' + (todoScope==="mine"?" selected":"") + '>👤 My tasks</option>'
-      + '<option value="all"'  + (todoScope==="all"?"  selected":"") + '>👥 Whole team</option>'
-    + '</select>'
+    + '<span style="background:#0F172A;border:1px solid #334155;border-radius:7px;padding:6px 10px;font-size:11px;color:#94A3B8;">🔒 Private: <b style="color:#E2E8F0;">' + htmlSafe(todoOwner()) + '</b></span>'
     + '<select class="todo-sort-sel" onchange="setTodoSort(this.value)">'
     + '<option value="deadline"'  + (todoSort==="deadline"?"  selected":"") + '>Sort: Deadline</option>'
     + '<option value="priority"'  + (todoSort==="priority"?"  selected":"") + '>Sort: Priority</option>'
@@ -313,7 +311,6 @@ function buildTodoView() {
             + priorityBadge(t.priority)
             + '<span class="todo-badge" style="background:rgba(99,102,241,0.12);color:#818CF8;border:1px solid rgba(99,102,241,0.25);">🏷 ' + htmlSafe(t.category||'Other') + '</span>'
             + (todoTimeHHMM(t) ? '<span class="todo-time">🕐 ' + fmtTime12(todoTimeHHMM(t)) + '</span>' : '<span class="todo-time">🕐 EOD</span>')
-            + (todoScope === "all" ? '<span class="todo-owner">👤 ' + htmlSafe(t.owner||"—") + '</span>' : '')
             + deadlineLabel(t)
           + '</div>'
           + (scold ? '<div class="todo-scold sev-' + sev + '">' + SEV_META[sev].icon + ' ' + htmlSafe(scold) + '</div>' : '')
@@ -330,12 +327,13 @@ function buildTodoView() {
 
 function setTodoFilter(f) { todoFilter = f; if(currentView==="todo") renderMain(); }
 function setTodoSort(s)   { todoSort   = s; if(currentView==="todo") renderMain(); }
-function setTodoScope(s)  { todoScope  = s; if(currentView==="todo") renderMain(); }
+function setTodoScope()   { todoScope = "mine"; if(currentView==="todo") renderMain(); }
 
-// Refresh just the todos table — cheaper than a full loadAll() after a write.
+// Refresh just the current user's todos — strictly isolated per login owner.
 async function reloadTodos() {
   try {
-    todoItems = await sbGet("todos","order=deadline.asc,deadline_time.asc");
+    const me = todoOwner();
+    todoItems = await sbGet("todos","owner=eq."+encodeURIComponent(me)+"&order=deadline.asc,deadline_time.asc");
     todoLoadError = "";
   } catch(e) { todoLoadError = e.message; }
   updateTodoNagBar();
@@ -343,11 +341,14 @@ async function reloadTodos() {
 
 async function toggleTodoDone(id) {
   const t = todoItems.find(x => String(x.id) === String(id)); if(!t) return;
+  if(String(t.owner || "").trim().toLowerCase() !== todoOwner()) {
+    return notify("You can only update your own To-Do list.", "warn");
+  }
   const nowDone = !t.done;
   const wasLate = nowDone && todoIsOverdue(t);
   const lateBy  = wasLate ? todoDur(todoMinutesLeft(t)) : "";
   try {
-    await sbPatch("todos","id=eq."+id, {
+    await sbPatch("todos","id=eq."+id+"&owner=eq."+encodeURIComponent(todoOwner()), {
       done: nowDone,
       completed_at: nowDone ? new Date().toISOString() : null,
       updated_at: new Date().toISOString()
@@ -362,9 +363,12 @@ async function toggleTodoDone(id) {
 
 async function deleteTodo(id) {
   const t = todoItems.find(x => String(x.id) === String(id));
+  if(t && String(t.owner || "").trim().toLowerCase() !== todoOwner()) {
+    return notify("You can only delete items from your own To-Do list.", "warn");
+  }
   if(!confirm("Delete \"" + (t ? t.title : "this task") + "\"?")) return;
   try {
-    await sbDelete("todos","id=eq."+id);
+    await sbDelete("todos","id=eq."+id+"&owner=eq."+encodeURIComponent(todoOwner()));
     await reloadTodos();
     renderMain();
     notify("Task deleted", "info");
@@ -430,6 +434,9 @@ function openTodoModal() {
 
 function openTodoEdit(id) {
   const t = todoItems.find(x => String(x.id) === String(id)); if(!t) return;
+  if(String(t.owner || "").trim().toLowerCase() !== todoOwner()) {
+    return notify("You can only edit your own To-Do list.", "warn");
+  }
   document.getElementById("todo-modal-title").textContent = "✏️ Edit Task";
   document.getElementById("todo-edit-id").value = t.id;
   document.getElementById("todo-title").value = t.title || "";
@@ -493,7 +500,11 @@ async function saveTodoItem() {
   todoBusy = true;
   try {
     if(editId) {
-      await sbPatch("todos","id=eq."+editId, row);
+      const existing = todoItems.find(x => String(x.id) === String(editId));
+      if(existing && String(existing.owner || "").trim().toLowerCase() !== todoOwner()) {
+        return notify("You can only update your own To-Do list.", "warn");
+      }
+      await sbPatch("todos","id=eq."+editId+"&owner=eq."+encodeURIComponent(todoOwner()), row);
     } else {
       row.owner      = todoOwner();
       row.done       = false;
@@ -544,7 +555,7 @@ function updateTodoNagBar() {
   const bar = ensureTodoNagBar();
   const app = document.getElementById("app-screen");
   const loggedIn = app && app.style.display !== "none";
-  const mine = todoItems.filter(t => (t.owner||"") === todoOwner());
+  const mine = todoItems.filter(t => String(t.owner||"").trim().toLowerCase() === todoOwner());
   const overdue = mine.filter(todoIsOverdue);
 
   // Red count badge on the sidebar nav item, so it nags from every module.
@@ -577,7 +588,7 @@ function updateTodoNagBar() {
 
 function checkTodoDeadlines() {
   updateTodoNagBar();
-  const mine = todoItems.filter(t => !t.done && t.deadline && (t.owner||"") === todoOwner());
+  const mine = todoItems.filter(t => !t.done && t.deadline && String(t.owner||"").trim().toLowerCase() === todoOwner());
   const queue = [];
 
   mine.forEach(t => {

@@ -48,7 +48,7 @@ async function loadAll() {
     sbGet("kpi_metrics","order=week_ending.desc"),
     sbGet("gmed_agenda","order=meeting_date.desc,created_at.desc").catch(function(e){ gmedLoadError = e.message; return []; }),
     sbGet("gmed_scorecards","order=meeting_date.desc,practice_name.asc").catch(function(e){ gscLoadError = e.message; return []; }),
-    sbGet("todos","order=deadline.asc,deadline_time.asc").catch(function(e){ todoLoadError = e.message; return []; }),
+    sbGet("todos","owner=eq."+encodeURIComponent(typeof todoOwner==="function"?todoOwner():"guest")+"&order=deadline.asc,deadline_time.asc").catch(function(e){ todoLoadError = e.message; return []; }),
     sbGet("practise_findings","order=created_at.desc").catch(function(e){ practiseFindingLoadError = e.message; return null; })
   ]);
   employees      = emps.map(r => r.name);

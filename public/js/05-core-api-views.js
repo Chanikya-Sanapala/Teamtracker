@@ -34,8 +34,8 @@ async function sbPatch(table, filter, body) {
 
 // ── DATA ───────────────────────────────────────────
 async function loadAll() {
-  gmedLoadError = ""; gscLoadError = ""; todoLoadError = "";
-  const [emps, ents, iss, auds, ags, apps, evbvs, pauds, capas, mets, gmeds, gscs, tds] = await Promise.all([
+  gmedLoadError = ""; gscLoadError = ""; todoLoadError = ""; practiseFindingLoadError = "";
+  const [emps, ents, iss, auds, ags, apps, evbvs, pauds, capas, mets, gmeds, gscs, tds, pfs] = await Promise.all([
     sbGet("employees","order=name"),
     sbGet("entries","order=logged_at.desc"),
     sbGet("issues","order=created_at.desc"),
@@ -48,7 +48,8 @@ async function loadAll() {
     sbGet("kpi_metrics","order=week_ending.desc"),
     sbGet("gmed_agenda","order=meeting_date.desc,created_at.desc").catch(function(e){ gmedLoadError = e.message; return []; }),
     sbGet("gmed_scorecards","order=meeting_date.desc,practice_name.asc").catch(function(e){ gscLoadError = e.message; return []; }),
-    sbGet("todos","order=deadline.asc,deadline_time.asc").catch(function(e){ todoLoadError = e.message; return []; })
+    sbGet("todos","order=deadline.asc,deadline_time.asc").catch(function(e){ todoLoadError = e.message; return []; }),
+    sbGet("practise_findings","order=created_at.desc").catch(function(e){ practiseFindingLoadError = e.message; return null; })
   ]);
   employees      = emps.map(r => r.name);
   const localRoles = _loadLocalEmpRoles();
@@ -69,6 +70,7 @@ async function loadAll() {
   gmedRecords    = gmeds;
   gscRecords     = gscs;
   todoItems      = tds;
+  practiseFindings = Array.isArray(pfs) ? pfs : _loadLocalPf();
   if(!gmedFilter.from) gmedFilter.from = firstDayOfMonth();
   if(!gmedFilter.to)   gmedFilter.to   = todayStr();
   gmedFilter.from_display = formatMMDDYYYY(gmedFilter.from);
@@ -235,6 +237,7 @@ async function delEntry(id) {
 // ── NAVIGATION ─────────────────────────────────────
 function switchHomeRole(role) {
   homeRoleFilter = role || "all";
+  selectedPfPracticeIssues = "";
   switchView("home");
 }
 function _updateHomeNavHighlights(isHome) {
@@ -288,7 +291,7 @@ function renderSidebar() {
 // ── RENDER MAIN ────────────────────────────────────
 function renderMain() {
   const el = document.getElementById("main"); if(!el) return;
-  if(!currentEmp && currentView !== "todo" && currentView !== "capa" && currentView !== "consolidation" && currentView !== "goals" && currentView !== "metrics"){
+  if(!currentEmp && currentView !== "todo" && currentView !== "capa" && currentView !== "consolidation" && currentView !== "goals" && currentView !== "metrics" && !(currentView === "home" && homeRoleFilter === "Team Lead")){
     el.innerHTML='<div style="display:flex;align-items:center;justify-content:center;height:60%;flex-direction:column;gap:12px;color:#475569"><div style="font-size:44px">👥</div><div>Add an employee to get started</div></div>';
     return;
   }

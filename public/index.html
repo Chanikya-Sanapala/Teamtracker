@@ -565,6 +565,68 @@
   </div>
 </div>
 
+<!-- PRACTICE FINDING MODAL -->
+<div id="pf-modal" class="modal-overlay" style="display:none;">
+  <div class="modal-box" style="width:620px;max-height:90vh;overflow-y:auto;">
+    <div class="modal-title" id="pf-modal-title">➕ Log New Practice Finding</div>
+    <div class="modal-sub">Track findings identified for a practice</div>
+    <input type="hidden" id="pf-edit-id" value=""/>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div>
+        <label class="modal-lbl">Start Date *</label>
+        <div class="date-wrap">
+          <input type="text" id="pf-date-display" class="modal-inp date-text" placeholder="MM/DD/YYYY" oninput="setPfDateFromText(this.value)" onblur="syncPfDateDisplay()"/>
+          <span class="date-picker-box">
+            <button type="button" class="date-btn">📅</button>
+            <input type="date" id="pf-date" class="date-native" onchange="setPfDateFromPicker(this.value)"/>
+          </span>
+        </div>
+      </div>
+      <div>
+        <label class="modal-lbl">Logged By (Employee) *</label>
+        <select id="pf-emp" class="modal-sel" style="margin-bottom:0;"></select>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;">
+      <div>
+        <label class="modal-lbl">Specialty Name *</label>
+        <select id="pf-specialty" class="modal-sel" style="margin-bottom:0;">
+          <option value="">Select specialty...</option>
+          <option>ENT</option>
+          <option>OBGYN</option>
+        </select>
+      </div>
+      <div>
+        <label class="modal-lbl">CA Name *</label>
+        <input type="text" id="pf-ca" class="modal-inp" placeholder="e.g. John Smith"/>
+      </div>
+    </div>
+
+    <div style="margin-top:12px;">
+      <label class="modal-lbl">Practice Name *</label>
+      <input type="text" id="pf-practice" class="modal-inp" placeholder="e.g. Cardiology Group"/>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:20px;">
+      <button class="modal-cancel" onclick="closePfModal()">Cancel</button>
+      <button class="modal-download" style="background:#3B82F6;" onclick="savePf()">Save Finding</button>
+    </div>
+  </div>
+</div>
+
+<!-- PRACTICE FINDING DETAIL MODAL -->
+<div id="pf-detail-modal" class="modal-overlay" style="display:none;">
+  <div class="modal-box" style="width:580px;max-height:90vh;overflow-y:auto;">
+    <div id="pf-detail-content"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:20px;">
+      <button class="modal-cancel" onclick="closePfDetail()">Close</button>
+      <button style="background:#F59E0B;border:none;border-radius:8px;padding:11px;color:#fff;font-size:13px;font-weight:700;cursor:pointer;" onclick="editPf(currentPractiseFindingDetailId)">✏️ Edit</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script src="./js/01-config-state.js"></script>
@@ -585,6 +647,7 @@
 <script src="./js/16-practice-audit.js"></script>
 <script src="./js/17-auth-session.js"></script>
 <script src="./js/18-todo-list.js"></script>
+<script src="./js/20-practice-findings.js"></script>
 <script src="./js/19-my-goals.js"></script>
 </body>
 </html>

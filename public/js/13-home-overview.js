@@ -79,6 +79,13 @@ function buildHome() {
       +'<span style="background:'+(isAct?r.color+'33':'#0F172A')+';color:'+(isAct?r.color:'#64748B')+';border-radius:10px;padding:1px 7px;font-size:10px;font-weight:700;">'+cnt+'</span>'
     +'</button>';
   });
+
+  // Team Lead subsection: replace entire dashboard data with Practice Finding Tracker
+  if (homeRoleFilter === "Team Lead") {
+    return '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px;">'+roleTabsHtml+'</div>'
+      + (selectedPfPracticeIssues ? buildPfIssuesPage() : buildPractiseFindings());
+  }
+
   out += '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px;">'+roleTabsHtml+'</div>'
   +'<div class="card" style="padding:10px 16px;margin-bottom:14px;">'
     +'<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">'

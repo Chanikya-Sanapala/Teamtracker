@@ -328,7 +328,21 @@ CREATE TABLE IF NOT EXISTS audit_log (
   timestamp  timestamptz DEFAULT now()
 );
 
--- 17. app_users [OPTIONAL — server-side table used by api/login.js when APP_USERS_JSON is not set]
+-- 17. practise_findings [PORTED FROM my-performance-tracker-azure.vercel.app]
+CREATE TABLE IF NOT EXISTS practise_findings (
+  id             bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  employee       text NOT NULL,
+  finding_date   date NOT NULL,
+  practice_name  text NOT NULL,
+  specialty_name text,
+  ca_name        text,
+  status         text DEFAULT 'Live',
+  churn_date     date,
+  created_at     timestamptz DEFAULT now(),
+  updated_at     timestamptz DEFAULT now()
+);
+
+-- 18. app_users [OPTIONAL — server-side table used by api/login.js when APP_USERS_JSON is not set]
 CREATE TABLE IF NOT EXISTS app_users (
   id              bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   username        text NOT NULL UNIQUE,

@@ -336,11 +336,14 @@ CREATE TABLE IF NOT EXISTS practise_findings (
   practice_name  text NOT NULL,
   specialty_name text,
   ca_name        text,
+  project_type   text DEFAULT 'New Project',
   status         text DEFAULT 'Live',
   churn_date     date,
   created_at     timestamptz DEFAULT now(),
   updated_at     timestamptz DEFAULT now()
 );
+-- Existing deployments — run once in Supabase SQL Editor:
+--   ALTER TABLE practise_findings ADD COLUMN IF NOT EXISTS project_type text DEFAULT 'New Project';
 
 -- 18. app_users [OPTIONAL — server-side table used by api/login.js when APP_USERS_JSON is not set]
 CREATE TABLE IF NOT EXISTS app_users (

@@ -9,6 +9,7 @@
 //     practice_name  text NOT NULL,
 //     specialty_name text,
 //     ca_name        text,
+//     project_type   text DEFAULT 'New Project',
 //     status         text DEFAULT 'Live',
 //     churn_date     date,
 //     created_at     timestamptz DEFAULT now(),
@@ -93,11 +94,15 @@ function buildPractiseFindings() {
     const pName = htmlSafe(finding.practice_name || "");
     const pKey = (finding.practice_name || "").trim().toLowerCase();
     const openCnt = issues.filter(i => i.status === "In Progress" && (i.practice_name || "").trim().toLowerCase() === pKey).length;
+    const pType = finding.project_type || "";
+    const pTypeColor = pType === "New Project" ? "#10B981" : "#3B82F6";
+    const pTypeBg    = pType === "New Project" ? "#10B98122" : "#3B82F622";
     out += '<div class="card" style="border-left:3px solid #3B82F6;cursor:pointer;margin-bottom:10px;transition:border-color 0.15s;" onclick="goToPracticeIssues(\'' + esc(finding.practice_name || "") + '\')">'
       + '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">'
         + '<div style="flex:1;min-width:0;">'
           + '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">'
             + '<span style="font-size:13px;font-weight:700;color:#F8FAFC;">' + pName + '</span>'
+            + (pType ? '<span style="font-size:9px;background:' + pTypeBg + ';color:' + pTypeColor + ';border-radius:4px;padding:2px 7px;font-weight:700;">' + htmlSafe(pType) + '</span>' : '')
             + (openCnt > 0 ? '<span style="font-size:9px;background:#F59E0B22;color:#F59E0B;border-radius:4px;padding:2px 7px;font-weight:700;">' + openCnt + ' open</span>' : '')
           + '</div>'
           + '<div style="font-size:11px;color:#94A3B8;">'
@@ -284,6 +289,8 @@ function openPfModal() {
   document.getElementById("pf-practice").value = "";
   document.getElementById("pf-specialty").value = "";
   document.getElementById("pf-ca").value = "";
+  const ptEl = document.getElementById("pf-project-type");
+  if (ptEl) ptEl.value = "";
   document.getElementById("pf-modal").style.display = "flex";
 }
 
@@ -298,8 +305,9 @@ async function savePf() {
   const specialty = document.getElementById("pf-specialty").value;
   const ca = document.getElementById("pf-ca").value.trim();
   const practice = document.getElementById("pf-practice").value.trim();
+  const projectType = (document.getElementById("pf-project-type") ? document.getElementById("pf-project-type").value : "").trim();
 
-  if (!pfDate || !emp || !specialty || !ca || !practice)
+  if (!pfDate || !emp || !specialty || !ca || !practice || !projectType)
     return notify("Please fill all required fields (*)", "err");
 
   const row = {
@@ -308,6 +316,7 @@ async function savePf() {
     practice_name: practice,
     specialty_name: specialty,
     ca_name: ca,
+    project_type: projectType,
     status: "Live",
     churn_date: null,
     created_at: editId ? undefined : new Date().toISOString(),
@@ -373,6 +382,7 @@ function openPfDetail(id) {
     + field("Logged By", finding.employee)
     + field("Specialty", finding.specialty_name, "#F59E0B")
     + field("CA Name", finding.ca_name, "#60A5FA")
+    + field("Type of Project", finding.project_type, finding.project_type === "New Project" ? "#10B981" : "#60A5FA")
   + '</div>';
 
   html += '<div style="font-size:12px;font-weight:800;color:#F8FAFC;margin-bottom:10px;text-transform:uppercase;letter-spacing:0.5px;">📋 Logged Claims Issues (' + relatedIssues.length + ')</div>';
@@ -439,4 +449,6 @@ function editPf(id) {
   document.getElementById("pf-practice").value = finding.practice_name || "";
   document.getElementById("pf-specialty").value = finding.specialty_name || "";
   document.getElementById("pf-ca").value = finding.ca_name || "";
+  const ptEl = document.getElementById("pf-project-type");
+  if (ptEl) ptEl.value = finding.project_type || "";
 }

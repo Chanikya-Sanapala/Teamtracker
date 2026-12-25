@@ -596,6 +596,9 @@
           <option value="">Select specialty...</option>
           <option>ENT</option>
           <option>OBGYN</option>
+          <option>Cardiology</option>
+          <option>Orthopedic</option>
+          <option>Dermatology</option>
         </select>
       </div>
       <div>
@@ -604,9 +607,19 @@
       </div>
     </div>
 
-    <div style="margin-top:12px;">
-      <label class="modal-lbl">Practice Name *</label>
-      <input type="text" id="pf-practice" class="modal-inp" placeholder="e.g. Cardiology Group"/>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;">
+      <div>
+        <label class="modal-lbl">Practice Name *</label>
+        <input type="text" id="pf-practice" class="modal-inp" placeholder="e.g. Cardiology Group"/>
+      </div>
+      <div>
+        <label class="modal-lbl">Type of Project *</label>
+        <select id="pf-project-type" class="modal-sel" style="margin-bottom:0;">
+          <option value="">Select project type...</option>
+          <option value="New Project">New Project</option>
+          <option value="Existing Project">Existing Project</option>
+        </select>
+      </div>
     </div>
 
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:20px;">

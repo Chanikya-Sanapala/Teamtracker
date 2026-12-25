@@ -240,18 +240,36 @@ function switchHomeRole(role) {
   selectedPfPracticeIssues = "";
   switchView("home");
 }
+function toggleTeamLeadDropdown() {
+  tlDropdownOpen = !tlDropdownOpen;
+  const menu  = document.getElementById("tl-dropdown-menu");
+  const arrow = document.getElementById("tl-dropdown-arrow");
+  if (menu)  menu.style.display = tlDropdownOpen ? "flex" : "none";
+  if (arrow) arrow.textContent  = tlDropdownOpen ? "▾" : "▸";
+  if (tlDropdownOpen && !(currentView === "home" && homeRoleFilter === "Team Lead")) {
+    switchTeamLeadSubView(tlSubView || "dashboard");
+  }
+}
 function switchTeamLeadSubView(sub) {
   homeRoleFilter = "Team Lead";
-  tlSubView = sub === "pf" ? "pf" : "dashboard";
-  if (tlSubView === "dashboard") selectedPfPracticeIssues = "";
+  tlSubView = (sub === "pf" || sub === "agenda") ? sub : "dashboard";
+  tlDropdownOpen = true;
+  const menu  = document.getElementById("tl-dropdown-menu");
+  const arrow = document.getElementById("tl-dropdown-arrow");
+  if (menu)  menu.style.display = "flex";
+  if (arrow) arrow.textContent  = "▾";
+  if (tlSubView !== "pf") selectedPfPracticeIssues = "";
   switchView("home");
 }
 function _updateHomeNavHighlights(isHome) {
+  const isTL = isHome && homeRoleFilter === "Team Lead";
   const map = {
     "nav-home":           isHome && homeRoleFilter === "all",
     "nav-home-manager":   isHome && homeRoleFilter === "Manager",
-    "nav-home-teamlead":  isHome && homeRoleFilter === "Team Lead" && tlSubView === "dashboard",
-    "nav-home-tl-pf":     isHome && homeRoleFilter === "Team Lead" && tlSubView === "pf",
+    "nav-home-teamlead":  isTL,
+    "nav-home-tl-dash":   isTL && tlSubView === "dashboard",
+    "nav-home-tl-pf":     isTL && tlSubView === "pf",
+    "nav-home-tl-agenda": isTL && tlSubView === "agenda",
     "nav-home-associate": isHome && homeRoleFilter === "Associate",
   };
   Object.keys(map).forEach(id => {
@@ -265,6 +283,13 @@ function _updateHomeNavHighlights(isHome) {
   });
 }
 function switchView(v) {
+  // Route legacy switchView('agenda') calls into Team Lead → CA Agenda
+  if (v === "agenda") {
+    homeRoleFilter = "Team Lead";
+    tlSubView = "agenda";
+    tlDropdownOpen = true;
+    v = "home";
+  }
   currentView = v;
   ["log","dashboard","history","issues","audits","agenda","gmed","appeals","artools","consolidation","evbv","paudit","todo","capa","goals"].forEach(x => {
     const b = document.getElementById("nav-"+x); if(!b) return;

@@ -82,8 +82,15 @@
         <div class="sec-lbl">OVERVIEW</div>
         <button class="nav-btn" id="nav-home" onclick="switchHomeRole('all')">🏠 Home</button>
         <button class="nav-btn" id="nav-home-manager"   style="padding-left:24px;font-size:11px;" onclick="switchHomeRole('Manager')">👔 Manager</button>
-        <button class="nav-btn" id="nav-home-teamlead"  style="padding-left:24px;font-size:11px;" onclick="switchTeamLeadSubView('dashboard')">🧭 Team Lead</button>
-        <button class="nav-btn" id="nav-home-tl-pf"     style="padding-left:40px;font-size:10px;" onclick="switchTeamLeadSubView('pf')">🔍 Practice Finding Tracker</button>
+        <button class="nav-btn" id="nav-home-teamlead"  style="padding-left:24px;font-size:11px;display:flex;align-items:center;justify-content:space-between;" onclick="toggleTeamLeadDropdown()">
+          <span>🧭 Team Lead</span>
+          <span id="tl-dropdown-arrow" style="font-size:10px;opacity:0.75;">▾</span>
+        </button>
+        <div id="tl-dropdown-menu" style="display:flex;flex-direction:column;">
+          <button class="nav-btn" id="nav-home-tl-dash"   style="padding-left:40px;font-size:10px;" onclick="switchTeamLeadSubView('dashboard')">📊 TL Dashboard</button>
+          <button class="nav-btn" id="nav-home-tl-pf"     style="padding-left:40px;font-size:10px;" onclick="switchTeamLeadSubView('pf')">🔍 Practice Finding Tracker</button>
+          <button class="nav-btn" id="nav-home-tl-agenda" style="padding-left:40px;font-size:10px;" onclick="switchTeamLeadSubView('agenda')">🗓 CA Agenda</button>
+        </div>
         <button class="nav-btn" id="nav-home-associate" style="padding-left:24px;font-size:11px;" onclick="switchHomeRole('Associate')">👤 Associate</button>
 
         <div class="sb-divider"></div>
@@ -96,8 +103,6 @@
         <div class="sec-lbl">TRACKERS</div>
         <button class="nav-btn" id="nav-issues"  onclick="switchView('issues')">🎯 Issue Tracker</button>
         <button class="nav-btn" id="nav-audits"  onclick="switchView('audits')">🛡 Audit Tracker</button>
-        <button class="nav-btn" id="nav-agenda"  onclick="switchView('agenda')">🗓 CA Agenda</button>
-        <button class="nav-btn" id="nav-gmed"    onclick="switchView('gmed')">🏛 GMED Agenda</button>
         <button class="nav-btn" id="nav-appeals" onclick="switchView('appeals')">⚖️ Appeal Tracker</button>
 
         <button class="nav-btn" id="nav-evbv" onclick="switchView('evbv')">✅ EB &amp; Auth QA</button>

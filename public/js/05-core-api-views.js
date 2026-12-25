@@ -304,7 +304,7 @@ function toggleTeamLeadDropdown() {
 }
 function switchTeamLeadSubView(sub) {
   homeRoleFilter = "Team Lead";
-  tlSubView = (sub === "pf" || sub === "agenda") ? sub : "dashboard";
+  tlSubView = (sub === "pf" || sub === "agenda" || sub === "perf") ? sub : "dashboard";
   tlDropdownOpen = true;
   const menu  = document.getElementById("tl-dropdown-menu");
   const arrow = document.getElementById("tl-dropdown-arrow");
@@ -326,6 +326,7 @@ function _updateHomeNavHighlights(isHome) {
     "nav-home-tl-dash":   isTL && tlSubView === "dashboard",
     "nav-home-tl-pf":     isTL && tlSubView === "pf",
     "nav-home-tl-agenda": isTL && tlSubView === "agenda",
+    "nav-home-tl-perf":   isTL && tlSubView === "perf",
     "nav-home-associate": isHome && homeRoleFilter === "Associate",
   };
   Object.keys(map).forEach(id => {
@@ -368,8 +369,10 @@ function renderSidebar() {
 
   const tlDashBtn   = document.getElementById("nav-home-tl-dash");
   const tlAgendaBtn = document.getElementById("nav-home-tl-agenda");
+  const tlPerfBtn   = document.getElementById("nav-home-tl-perf");
   if (tlDashBtn)   tlDashBtn.style.display   = isAssoc ? "none" : "block";
   if (tlAgendaBtn) tlAgendaBtn.style.display = isAssoc ? "none" : "block";
+  if (tlPerfBtn)   tlPerfBtn.style.display   = isAssoc ? "none" : "block";
 
   const el = document.getElementById("emp-list"); if(!el) return;
   if(!employees.length){ el.innerHTML='<div class="empty">No employees yet</div>'; return; }

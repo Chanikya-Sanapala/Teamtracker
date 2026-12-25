@@ -86,11 +86,12 @@ function buildHome() {
     +'</button>';
   });
 
-  // Team Lead section: Team Lead Dashboard + Practice Finding Tracker + CA Agenda subsections
+  // Team Lead section: Team Lead Dashboard + Practice Finding Tracker + CA Agenda + Team Performance Tracker
   if (homeRoleFilter === "Team Lead") {
     const isDash   = tlSubView === "dashboard" && !viewerIsAssoc;
     const isAgenda = tlSubView === "agenda";
-    const isPf     = tlSubView === "pf" || (viewerIsAssoc && tlSubView === "dashboard");
+    const isPerf   = tlSubView === "perf" && !viewerIsAssoc;
+    const isPf     = tlSubView === "pf" || (viewerIsAssoc && (tlSubView === "dashboard" || tlSubView === "perf"));
     const agendaLocked = typeof isAgendaRestricted === "function" && isAgendaRestricted();
     const subTabsHtml = '<div style="display:flex;align-items:center;gap:6px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid #1E293B;flex-wrap:wrap;">'
       + (viewerIsAssoc ? '' : '<button onclick="switchTeamLeadSubView(\'dashboard\')" style="padding:7px 14px;border-radius:7px;border:1px solid '+(isDash?'#3B82F6':'#334155')+';background:'+(isDash?'#3B82F6':'#0F172A')+';color:'+(isDash?'#fff':'#94A3B8')+';font-size:12px;font-weight:'+(isDash?'700':'500')+';cursor:pointer;">📊 Team Lead Dashboard</button>')
@@ -100,6 +101,7 @@ function buildHome() {
       + '<button onclick="switchTeamLeadSubView(\'agenda\')" style="padding:7px 14px;border-radius:7px;border:1px solid '+(isAgenda?'#3B82F6':'#334155')+';background:'+(isAgenda?'#3B82F6':'#0F172A')+';color:'+(isAgenda?'#fff':'#94A3B8')+';font-size:12px;font-weight:'+(isAgenda?'700':'500')+';cursor:pointer;">'+(agendaLocked?'🔒':'🗓')+' CA Agenda'
         + (agendaLocked ? '' : ' <span style="background:'+(isAgenda?'#FFFFFF33':'#1E293B')+';color:'+(isAgenda?'#fff':'#60A5FA')+';border-radius:10px;padding:1px 7px;font-size:10px;font-weight:700;margin-left:4px;">'+agendaRecords.length+'</span>')
       + '</button>'
+      + (viewerIsAssoc ? '' : '<button onclick="switchTeamLeadSubView(\'perf\')" style="padding:7px 14px;border-radius:7px;border:1px solid '+(isPerf?'#3B82F6':'#334155')+';background:'+(isPerf?'#3B82F6':'#0F172A')+';color:'+(isPerf?'#fff':'#94A3B8')+';font-size:12px;font-weight:'+(isPerf?'700':'500')+';cursor:pointer;">📈 Team Performance Tracker</button>')
     + '</div>';
 
     return '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;">'+roleTabsHtml+'</div>'
@@ -108,7 +110,9 @@ function buildHome() {
         ? buildTeamLeadDashboard()
         : isAgenda
           ? buildAgendaTracker()
-          : (selectedPfPracticeIssues ? buildPfIssuesPage() : buildPractiseFindings()));
+          : isPerf
+            ? buildTeamPerfTracker()
+            : (selectedPfPracticeIssues ? buildPfIssuesPage() : buildPractiseFindings()));
   }
 
   out += '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px;">'+roleTabsHtml+'</div>'

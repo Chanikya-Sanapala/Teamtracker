@@ -261,12 +261,6 @@ function buildTeamLeadDashboard() {
       + '<div style="font-size:20px;font-weight:800;color:#F8FAFC;">🧭 Team Lead Dashboard</div>'
       + '<div style="font-size:11px;color:#64748B;margin-top:2px;">Live overview — automatically updates whenever a practice finding is logged or edited</div>'
     + '</div>'
-    + '<div style="display:flex;gap:8px;flex-wrap:wrap;">'
-      + '<button onclick="switchTeamLeadSubView(\'pf\')" style="background:#1E293B;border:1px solid #334155;border-radius:8px;padding:9px 14px;color:#E2E8F0;font-size:12px;font-weight:700;cursor:pointer;">Open Practice Finding Tracker →</button>'
-      + (isLead
-        ? '<button onclick="openPfModal()" style="background:#3B82F6;border:none;border-radius:8px;padding:9px 16px;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">+ Log New Practice Finding</button>'
-        : '')
-    + '</div>'
   + '</div>';
 
   // Live KPI strip

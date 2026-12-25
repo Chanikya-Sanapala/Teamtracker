@@ -670,8 +670,7 @@ function getAgendaTeamLeads() {
   return employees.filter(e => typeof getEmpRole === "function" && getEmpRole(e) === "Team Lead");
 }
 function isAgendaRestricted() {
-  if (!currentEmp) return false;
-  return typeof getEmpRole === "function" && getEmpRole(currentEmp) === "Associate";
+  return typeof isCurrentActorAssociate === "function" ? isCurrentActorAssociate() : false;
 }
 function buildAgendaRestrictedCard() {
   return '<div class="card" style="text-align:center;padding:48px 24px;border:1px solid #EF444444;background:#1E293B;">'

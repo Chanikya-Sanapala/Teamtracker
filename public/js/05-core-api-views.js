@@ -161,6 +161,17 @@ function getEmpEmail(name) {
   return (employeeEmails[name] || "").trim().toLowerCase();
 }
 function isCurrentActorAssociate() {
+  const sess = typeof getSession === "function" ? getSession() : null;
+  // Google SSO: enforce strictly against the signed-in user's own account role,
+  // NOT whichever employee profile they clicked to inspect.
+  if (sess && sess.authProvider === "google") {
+    return (sess.role || "Associate") === "Associate";
+  }
+  // Admin / username-password login: always retains full Team Lead/Manager access
+  // even when clicking an Associate profile to inspect their work.
+  if (sess && (sess.role === "admin" || sess.role === "Team Lead" || sess.role === "Manager")) {
+    return false;
+  }
   return !!(currentEmp && getEmpRole(currentEmp) === "Associate");
 }
 function getEmpRole(name) {

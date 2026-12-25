@@ -43,6 +43,13 @@ function _ensurePfRequestsLoaded() {
   if (!pfAccessRequests.length) pfAccessRequests = _loadLocalPfRequests();
 }
 function pfCurrentActorRole() {
+  const sess = typeof getSession === "function" ? getSession() : null;
+  if (sess && sess.authProvider === "google") {
+    return sess.role || "Associate";
+  }
+  if (sess && (sess.role === "admin" || sess.role === "Team Lead" || sess.role === "Manager")) {
+    return sess.role === "Manager" ? "Manager" : "Team Lead";
+  }
   if (!currentEmp) return "Team Lead";
   return typeof getEmpRole === "function" ? getEmpRole(currentEmp) : "Associate";
 }

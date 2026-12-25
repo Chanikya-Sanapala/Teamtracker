@@ -345,6 +345,20 @@ CREATE TABLE IF NOT EXISTS practise_findings (
 -- Existing deployments — run once in Supabase SQL Editor:
 --   ALTER TABLE practise_findings ADD COLUMN IF NOT EXISTS project_type text DEFAULT 'New Project';
 
+-- 17b. pf_access_requests (Associate requests to Team Lead for Practice Finding access/edit)
+CREATE TABLE IF NOT EXISTS pf_access_requests (
+  id             bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  finding_id     bigint NOT NULL,
+  practice_name  text,
+  requester      text NOT NULL,
+  access_type    text DEFAULT 'view_edit', -- 'view' | 'view_edit'
+  reason         text,
+  status         text DEFAULT 'pending',   -- 'pending' | 'approved' | 'rejected' | 'revoked'
+  reviewed_by    text,
+  reviewed_at    timestamptz,
+  created_at     timestamptz DEFAULT now()
+);
+
 -- 18. app_users [OPTIONAL — server-side table used by api/login.js when APP_USERS_JSON is not set]
 CREATE TABLE IF NOT EXISTS app_users (
   id              bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

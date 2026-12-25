@@ -635,7 +635,35 @@
     <div id="pf-detail-content"></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:20px;">
       <button class="modal-cancel" onclick="closePfDetail()">Close</button>
-      <button style="background:#F59E0B;border:none;border-radius:8px;padding:11px;color:#fff;font-size:13px;font-weight:700;cursor:pointer;" onclick="editPf(currentPractiseFindingDetailId)">✏️ Edit</button>
+      <button id="pf-detail-edit-btn" style="background:#F59E0B;border:none;border-radius:8px;padding:11px;color:#fff;font-size:13px;font-weight:700;cursor:pointer;" onclick="editPf(currentPractiseFindingDetailId)">✏️ Edit</button>
+    </div>
+  </div>
+</div>
+
+<!-- PRACTICE FINDING ACCESS REQUEST MODAL -->
+<div id="pf-request-modal" class="modal-overlay" style="display:none;">
+  <div class="modal-box" style="width:460px;max-width:94vw;">
+    <div class="modal-title">🔒 Request Access from Team Lead</div>
+    <div class="modal-sub" id="pf-req-sub">Submit a request to access or edit this practice finding.</div>
+    <input type="hidden" id="pf-req-finding-id" value=""/>
+    <input type="hidden" id="pf-req-practice-name" value=""/>
+
+    <div style="margin-bottom:12px;">
+      <label class="modal-lbl">Access Level Needed *</label>
+      <select id="pf-req-type" class="modal-sel" style="margin-bottom:0;">
+        <option value="view_edit">View &amp; Edit Access</option>
+        <option value="view">View Access Only</option>
+      </select>
+    </div>
+
+    <div style="margin-bottom:16px;">
+      <label class="modal-lbl">Reason / Note for Team Lead</label>
+      <textarea id="pf-req-reason" class="modal-inp" rows="3" style="resize:vertical;margin-bottom:0;" placeholder="Explain why you need access or what you want to update..."></textarea>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <button class="modal-cancel" onclick="closePfRequestModal()">Cancel</button>
+      <button class="modal-download" style="background:#3B82F6;" onclick="submitPfAccessRequest()">Send Request</button>
     </div>
   </div>
 </div>

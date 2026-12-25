@@ -18,8 +18,10 @@
 // ──────────────────────────────────────────────────────────────────────────
 
 const PF_LOCAL_KEY = "teamego_practise_findings_v1";
+const PF_REQ_LOCAL_KEY = "teamego_pf_access_requests_v1";
 let practiseFindings = [];
 let practiseFindingLoadError = "";
+let pfAccessRequests = [];
 let currentPractiseFindingDetailId = null;
 let selectedPfPracticeIssues = "";
 let pfIssueFilter = { emp:"all", status:"all", search:"", from:"", to:"", from_display:"", to_display:"" };
@@ -30,6 +32,179 @@ function _loadLocalPf() {
 }
 function _saveLocalPf(list) {
   try { localStorage.setItem(PF_LOCAL_KEY, JSON.stringify(list)); } catch(e) {}
+}
+function _loadLocalPfRequests() {
+  try { return JSON.parse(localStorage.getItem(PF_REQ_LOCAL_KEY) || "[]") || []; } catch(e) { return []; }
+}
+function _saveLocalPfRequests(list) {
+  try { localStorage.setItem(PF_REQ_LOCAL_KEY, JSON.stringify(list)); } catch(e) {}
+}
+function _ensurePfRequestsLoaded() {
+  if (!pfAccessRequests.length) pfAccessRequests = _loadLocalPfRequests();
+}
+function pfCurrentActorRole() {
+  if (!currentEmp) return "Team Lead";
+  return typeof getEmpRole === "function" ? getEmpRole(currentEmp) : "Associate";
+}
+function pfIsLeadOrManager() {
+  const r = pfCurrentActorRole();
+  return r === "Team Lead" || r === "Manager";
+}
+function pfGetRequestsFor(findingId, empName) {
+  _ensurePfRequestsLoaded();
+  return pfAccessRequests
+    .filter(r => String(r.finding_id) === String(findingId) && (r.requester || "").toLowerCase() === (empName || "").toLowerCase())
+    .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
+}
+function pfGetLatestRequest(findingId, empName) {
+  const list = pfGetRequestsFor(findingId, empName);
+  return list[0] || null;
+}
+function pfHasApproved(findingId, empName, needEdit) {
+  _ensurePfRequestsLoaded();
+  return pfAccessRequests.some(r => {
+    if (String(r.finding_id) !== String(findingId)) return false;
+    if ((r.requester || "").toLowerCase() !== (empName || "").toLowerCase()) return false;
+    if (r.status !== "approved") return false;
+    if (needEdit) return r.access_type === "view_edit" || r.access_type === "edit";
+    return true;
+  });
+}
+function pfCanView(finding) {
+  if (pfIsLeadOrManager()) return true;
+  return !!(finding && pfHasApproved(finding.id, currentEmp, false));
+}
+function pfCanEdit(finding) {
+  if (pfIsLeadOrManager()) return true;
+  return !!(finding && pfHasApproved(finding.id, currentEmp, true));
+}
+function pfFindByName(practiceName) {
+  const key = (practiceName || "").trim().toLowerCase();
+  return practiseFindings.find(p => (p.practice_name || "").trim().toLowerCase() === key) || null;
+}
+
+function openPfRequestModal(findingId, defaultType) {
+  const finding = practiseFindings.find(p => String(p.id) === String(findingId));
+  if (!finding) return;
+  document.getElementById("pf-req-finding-id").value = finding.id;
+  document.getElementById("pf-req-practice-name").value = finding.practice_name || "";
+  document.getElementById("pf-req-sub").textContent = "Requesting as " + (currentEmp || "Associate") + " for \"" + (finding.practice_name || "") + "\"";
+  document.getElementById("pf-req-type").value = defaultType || "view_edit";
+  document.getElementById("pf-req-reason").value = "";
+  document.getElementById("pf-request-modal").style.display = "flex";
+}
+function closePfRequestModal() {
+  document.getElementById("pf-request-modal").style.display = "none";
+}
+async function submitPfAccessRequest() {
+  _ensurePfRequestsLoaded();
+  const findingId = document.getElementById("pf-req-finding-id").value;
+  const practiceName = document.getElementById("pf-req-practice-name").value;
+  const accessType = document.getElementById("pf-req-type").value || "view_edit";
+  const reason = (document.getElementById("pf-req-reason").value || "").trim();
+  const requester = currentEmp || "Associate";
+  if (!findingId) return;
+
+  const alreadyPending = pfAccessRequests.some(r =>
+    String(r.finding_id) === String(findingId) &&
+    (r.requester || "").toLowerCase() === requester.toLowerCase() &&
+    r.status === "pending"
+  );
+  if (alreadyPending) {
+    closePfRequestModal();
+    return notify("Your request is already pending Team Lead approval.", "info");
+  }
+
+  const row = {
+    id: Date.now(),
+    finding_id: Number(findingId) || findingId,
+    practice_name: practiceName,
+    requester,
+    access_type: accessType,
+    reason,
+    status: "pending",
+    reviewed_by: null,
+    reviewed_at: null,
+    created_at: new Date().toISOString()
+  };
+
+  pfAccessRequests.unshift(row);
+  _saveLocalPfRequests(pfAccessRequests);
+  // Best-effort sync to Supabase if table exists
+  sbPost("pf_access_requests", {
+    finding_id: row.finding_id,
+    practice_name: row.practice_name,
+    requester: row.requester,
+    access_type: row.access_type,
+    reason: row.reason,
+    status: "pending"
+  }).catch(() => {});
+
+  closePfRequestModal();
+  notify("Access request sent to Team Lead for " + practiceName + " ✓");
+  renderMain();
+}
+function decidePfRequest(reqId, decision) {
+  if (!pfIsLeadOrManager()) return notify("Only Team Lead or Manager can review requests.", "err");
+  _ensurePfRequestsLoaded();
+  const idx = pfAccessRequests.findIndex(r => String(r.id) === String(reqId));
+  if (idx === -1) return;
+  pfAccessRequests[idx].status = decision;
+  pfAccessRequests[idx].reviewed_by = currentEmp || "Team Lead";
+  pfAccessRequests[idx].reviewed_at = new Date().toISOString();
+  _saveLocalPfRequests(pfAccessRequests);
+
+  const label = decision === "approved" ? "approved" : decision === "rejected" ? "rejected" : "revoked";
+  notify("Request " + label + " for " + pfAccessRequests[idx].requester + " (" + (pfAccessRequests[idx].practice_name || "") + ")");
+  renderMain();
+}
+function buildPfAccessRequestsPanel() {
+  if (!pfIsLeadOrManager()) return "";
+  _ensurePfRequestsLoaded();
+  const pending = pfAccessRequests.filter(r => r.status === "pending");
+  const approved = pfAccessRequests.filter(r => r.status === "approved");
+  if (!pending.length && !approved.length) return "";
+
+  let html = '<div class="card" style="margin-bottom:14px;border:1px solid ' + (pending.length ? '#F59E0B66' : '#334155') + ';background:#1E293B;">'
+    + '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">'
+      + '<div style="font-size:12px;font-weight:800;color:#F8FAFC;">🔔 Associate Access Requests '
+        + (pending.length ? '<span style="background:#F59E0B22;color:#F59E0B;border-radius:10px;padding:1px 8px;font-size:10px;margin-left:6px;">' + pending.length + ' pending</span>' : '')
+      + '</div>'
+    + '</div>';
+
+  if (pending.length) {
+    html += pending.map(r => {
+      const lvl = r.access_type === "view" ? "View Only" : "View & Edit";
+      return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#0F172A;border:1px solid #F59E0B44;border-radius:8px;padding:10px 12px;margin-bottom:8px;">'
+        + '<div style="flex:1;min-width:180px;">'
+          + '<div style="font-size:12px;color:#F8FAFC;font-weight:700;">' + htmlSafe(r.requester) + ' <span style="color:#64748B;font-weight:400;">requested</span> <span style="color:#60A5FA;">' + htmlSafe(lvl) + '</span> <span style="color:#64748B;font-weight:400;">for</span> ' + htmlSafe(r.practice_name || "") + '</div>'
+          + (r.reason ? '<div style="font-size:11px;color:#94A3B8;margin-top:3px;">“' + htmlSafe(r.reason) + '”</div>' : '')
+        + '</div>'
+        + '<div style="display:flex;gap:6px;">'
+          + '<button onclick="decidePfRequest(' + r.id + ',\'approved\')" style="background:#10B981;border:none;border-radius:6px;padding:6px 12px;color:#fff;font-size:11px;font-weight:700;cursor:pointer;">✓ Approve</button>'
+          + '<button onclick="decidePfRequest(' + r.id + ',\'rejected\')" style="background:#EF444422;border:1px solid #EF444455;border-radius:6px;padding:6px 12px;color:#EF4444;font-size:11px;font-weight:700;cursor:pointer;">✕ Reject</button>'
+        + '</div>'
+      + '</div>';
+    }).join("");
+  }
+
+  if (approved.length) {
+    html += '<div style="margin-top:' + (pending.length ? '8px' : '0') + ';padding-top:' + (pending.length ? '8px' : '0') + ';border-top:' + (pending.length ? '1px solid #334155' : 'none') + ';">'
+      + '<div style="font-size:10px;color:#64748B;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:6px;">Approved Access (' + approved.length + ')</div>'
+      + '<div style="display:flex;flex-wrap:wrap;gap:6px;">'
+        + approved.map(r => {
+          const lvl = r.access_type === "view" ? "View" : "View & Edit";
+          return '<div style="display:inline-flex;align-items:center;gap:6px;background:#0F172A;border:1px solid #10B98144;border-radius:6px;padding:4px 8px;font-size:10px;color:#E2E8F0;">'
+            + '<span><b>' + htmlSafe(r.requester) + '</b> → ' + htmlSafe(r.practice_name || "") + ' <span style="color:#10B981;">(' + lvl + ')</span></span>'
+            + '<button onclick="decidePfRequest(' + r.id + ',\'revoked\')" style="background:none;border:none;color:#EF4444;font-size:10px;font-weight:700;cursor:pointer;padding:0 2px;" title="Revoke access">Revoke</button>'
+          + '</div>';
+        }).join("")
+      + '</div>'
+    + '</div>';
+  }
+
+  html += '</div>';
+  return html;
 }
 
 function syncPfDateDisplay() {
@@ -56,6 +231,8 @@ function setPfDateFromPicker(value) {
 }
 
 function buildPractiseFindings() {
+  _ensurePfRequestsLoaded();
+  const isLead = pfIsLeadOrManager();
   const filtered = practiseFindings;
   const total = practiseFindings.length;
 
@@ -67,8 +244,10 @@ function buildPractiseFindings() {
       + '<div style="font-size:20px;font-weight:800;color:#F8FAFC;">🔍 Practice Finding Tracker</div>'
       + '<div style="font-size:11px;color:#64748B;margin-top:2px;">Track findings identified for each practice and drill into related issues</div>'
     + '</div>'
-    + '<div style="display:flex;gap:8px;">'
-      + '<button onclick="openPfModal()" style="background:#3B82F6;border:none;border-radius:8px;padding:9px 16px;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">+ Log New Practice Finding</button>'
+    + '<div style="display:flex;gap:8px;align-items:center;">'
+      + (isLead
+        ? '<button onclick="openPfModal()" style="background:#3B82F6;border:none;border-radius:8px;padding:9px 16px;color:#fff;font-size:13px;font-weight:700;cursor:pointer;">+ Log New Practice Finding</button>'
+        : '<span style="background:#F59E0B18;border:1px solid #F59E0B44;border-radius:8px;padding:7px 12px;color:#FBBF24;font-size:11px;font-weight:700;">🔒 Associate Mode — Request Team Lead approval to access/edit</span>')
     + '</div>'
   + '</div>';
 
@@ -84,8 +263,11 @@ function buildPractiseFindings() {
     + '</div>';
   }
 
+  // Team Lead / Manager approval panel
+  out += buildPfAccessRequestsPanel();
+
   if (!filtered.length) {
-    out += '<div class="card"><div class="empty" style="padding:40px 0;">No practice findings found — click <b>+ Log New Practice Finding</b> to add one.</div></div>';
+    out += '<div class="card"><div class="empty" style="padding:40px 0;">No practice findings found' + (isLead ? ' — click <b>+ Log New Practice Finding</b> to add one.' : '.') + '</div></div>';
     return out;
   }
 
@@ -97,13 +279,44 @@ function buildPractiseFindings() {
     const pType = finding.project_type || "";
     const pTypeColor = pType === "New Project" ? "#10B981" : "#3B82F6";
     const pTypeBg    = pType === "New Project" ? "#10B98122" : "#3B82F622";
-    out += '<div class="card" style="border-left:3px solid #3B82F6;cursor:pointer;margin-bottom:10px;transition:border-color 0.15s;" onclick="goToPracticeIssues(\'' + esc(finding.practice_name || "") + '\')">'
+    const canView = pfCanView(finding);
+    const canEdit = pfCanEdit(finding);
+    const latestReq = !isLead ? pfGetLatestRequest(finding.id, currentEmp) : null;
+
+    let accessBadge = "";
+    let actionsHtml = "";
+    let cardClick = "";
+
+    if (canView) {
+      cardClick = 'goToPracticeIssues(\'' + esc(finding.practice_name || "") + '\')';
+      actionsHtml = '<button onclick="event.stopPropagation();openPfDetail(' + finding.id + ')" style="background:none;border:none;color:#94A3B8;font-size:11px;font-weight:700;cursor:pointer;padding:2px 4px;" title="View Details">👁 View</button>'
+        + (canEdit
+          ? '<button onclick="event.stopPropagation();editPf(' + finding.id + ')" style="background:none;border:none;color:#60A5FA;font-size:11px;font-weight:700;cursor:pointer;padding:2px 4px;margin-right:-4px;" title="Edit Practice Details">✏️ Edit</button>'
+          : (latestReq && latestReq.status === "pending" && (latestReq.access_type === "view_edit" || latestReq.access_type === "edit")
+            ? '<span style="font-size:10px;color:#FBBF24;font-weight:700;">⏳ Edit Pending</span>'
+            : '<button onclick="event.stopPropagation();openPfRequestModal(' + finding.id + ',\'view_edit\')" style="background:#F59E0B22;border:1px solid #F59E0B55;border-radius:6px;color:#FBBF24;font-size:10px;font-weight:700;cursor:pointer;padding:3px 8px;">🔑 Request Edit</button>'));
+    } else if (latestReq && latestReq.status === "pending") {
+      accessBadge = '<span style="font-size:9px;background:#F59E0B22;color:#FBBF24;border-radius:4px;padding:2px 7px;font-weight:700;">⏳ Pending TL Approval</span>';
+      cardClick = 'notify(\'Your access request is pending Team Lead approval.\',\'info\')';
+      actionsHtml = '<span style="font-size:10px;color:#FBBF24;font-weight:700;">⏳ Requested</span>';
+    } else if (latestReq && latestReq.status === "rejected") {
+      accessBadge = '<span style="font-size:9px;background:#EF444422;color:#EF4444;border-radius:4px;padding:2px 7px;font-weight:700;">✕ Access Denied</span>';
+      cardClick = 'openPfRequestModal(' + finding.id + ',\'view_edit\')';
+      actionsHtml = '<button onclick="event.stopPropagation();openPfRequestModal(' + finding.id + ',\'view_edit\')" style="background:#3B82F622;border:1px solid #3B82F655;border-radius:6px;color:#60A5FA;font-size:10px;font-weight:700;cursor:pointer;padding:4px 10px;">🔄 Request Again</button>';
+    } else {
+      accessBadge = '<span style="font-size:9px;background:#64748B22;color:#94A3B8;border-radius:4px;padding:2px 7px;font-weight:700;">🔒 Access Required</span>';
+      cardClick = 'openPfRequestModal(' + finding.id + ',\'view_edit\')';
+      actionsHtml = '<button onclick="event.stopPropagation();openPfRequestModal(' + finding.id + ',\'view_edit\')" style="background:#3B82F6;border:none;border-radius:6px;color:#fff;font-size:10px;font-weight:700;cursor:pointer;padding:4px 10px;">🔒 Request Access</button>';
+    }
+
+    out += '<div class="card" style="border-left:3px solid ' + (canView ? '#3B82F6' : '#475569') + ';cursor:pointer;margin-bottom:10px;transition:border-color 0.15s;" onclick="' + cardClick + '">'
       + '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">'
         + '<div style="flex:1;min-width:0;">'
           + '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">'
             + '<span style="font-size:13px;font-weight:700;color:#F8FAFC;">' + pName + '</span>'
             + (pType ? '<span style="font-size:9px;background:' + pTypeBg + ';color:' + pTypeColor + ';border-radius:4px;padding:2px 7px;font-weight:700;">' + htmlSafe(pType) + '</span>' : '')
-            + (openCnt > 0 ? '<span style="font-size:9px;background:#F59E0B22;color:#F59E0B;border-radius:4px;padding:2px 7px;font-weight:700;">' + openCnt + ' open</span>' : '')
+            + accessBadge
+            + (openCnt > 0 && canView ? '<span style="font-size:9px;background:#F59E0B22;color:#F59E0B;border-radius:4px;padding:2px 7px;font-weight:700;">' + openCnt + ' open</span>' : '')
           + '</div>'
           + '<div style="font-size:11px;color:#94A3B8;">'
             + '<span style="color:#64748B;">CA: </span><b style="color:#E2E8F0;">' + htmlSafe(finding.ca_name || "—") + '</b>'
@@ -113,10 +326,7 @@ function buildPractiseFindings() {
         + '<div style="text-align:right;flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;">'
           + '<div style="font-size:9px;color:#64748B;">' + formatMMDDYYYY(finding.finding_date) + '</div>'
           + '<div style="font-size:9px;color:#64748B;margin-top:3px;margin-bottom:6px;">by ' + htmlSafe(finding.employee || "—") + '</div>'
-          + '<div style="display:flex;gap:8px;align-items:center;">'
-            + '<button onclick="event.stopPropagation();openPfDetail(' + finding.id + ')" style="background:none;border:none;color:#94A3B8;font-size:11px;font-weight:700;cursor:pointer;padding:2px 4px;" title="View Details">👁 View</button>'
-            + '<button onclick="event.stopPropagation();editPf(' + finding.id + ')" style="background:none;border:none;color:#60A5FA;font-size:11px;font-weight:700;cursor:pointer;padding:2px 4px;margin-right:-4px;" title="Edit Practice Details">✏️ Edit</button>'
-          + '</div>'
+          + '<div style="display:flex;gap:8px;align-items:center;">' + actionsHtml + '</div>'
         + '</div>'
       + '</div>'
     + '</div>';
@@ -126,6 +336,11 @@ function buildPractiseFindings() {
 }
 
 function goToPracticeIssues(practiceName) {
+  const finding = pfFindByName(practiceName);
+  if (finding && !pfCanView(finding)) {
+    openPfRequestModal(finding.id, "view_edit");
+    return notify("Request Team Lead approval to access this practice.", "warn");
+  }
   selectedPfPracticeIssues = practiceName;
   pfIssueFilter = { emp:"all", status:"all", search:"", from:"", to:"", from_display:"", to_display:"" };
   pfIssueView = "list";
@@ -279,6 +494,9 @@ function buildPfIssuesPage() {
 }
 
 function openPfModal() {
+  if (!pfIsLeadOrManager()) {
+    return notify("Only Team Lead or Manager can log a new practice finding.", "warn");
+  }
   const sel = document.getElementById("pf-emp");
   sel.innerHTML = employees.map(e => '<option value="' + htmlSafe(e) + '"' + (e === currentEmp ? " selected" : "") + '>' + htmlSafe(e) + '</option>').join("");
   document.getElementById("pf-edit-id").value = "";
@@ -362,6 +580,10 @@ async function savePf() {
 function openPfDetail(id) {
   const finding = practiseFindings.find(i => String(i.id) === String(id));
   if (!finding) return;
+  if (!pfCanView(finding)) {
+    openPfRequestModal(finding.id, "view_edit");
+    return notify("Request Team Lead approval to view this practice.", "warn");
+  }
   currentPractiseFindingDetailId = finding.id;
 
   const relatedIssues = issues.filter(i =>
@@ -427,6 +649,18 @@ function openPfDetail(id) {
     html += '</div>';
   }
 
+  const detailEditBtn = document.getElementById("pf-detail-edit-btn");
+  if (detailEditBtn) {
+    if (pfCanEdit(finding)) {
+      detailEditBtn.textContent = "✏️ Edit";
+      detailEditBtn.style.background = "#F59E0B";
+      detailEditBtn.onclick = () => editPf(currentPractiseFindingDetailId);
+    } else {
+      detailEditBtn.textContent = "🔑 Request Edit Access";
+      detailEditBtn.style.background = "#3B82F6";
+      detailEditBtn.onclick = () => { closePfDetail(); openPfRequestModal(finding.id, "view_edit"); };
+    }
+  }
   document.getElementById("pf-detail-content").innerHTML = html;
   document.getElementById("pf-detail-modal").style.display = "flex";
 }
@@ -438,17 +672,23 @@ function closePfDetail() {
 function editPf(id) {
   const finding = practiseFindings.find(i => String(i.id) === String(id));
   if (!finding) return;
+  if (!pfCanEdit(finding)) {
+    closePfDetail();
+    openPfRequestModal(finding.id, "view_edit");
+    return notify("Request Team Lead approval to edit this practice.", "warn");
+  }
   closePfDetail();
-  openPfModal();
-  document.getElementById("pf-edit-id").value = finding.id;
-  document.getElementById("pf-modal-title").textContent = "✏️ Edit Practice Finding";
   const sel = document.getElementById("pf-emp");
   sel.innerHTML = employees.map(e => '<option value="' + htmlSafe(e) + '"' + (e === finding.employee ? " selected" : "") + '>' + htmlSafe(e) + '</option>').join("");
+  document.getElementById("pf-edit-id").value = finding.id;
+  document.getElementById("pf-modal-title").textContent = "✏️ Edit Practice Finding";
   document.getElementById("pf-date").value = finding.finding_date;
+  document.getElementById("pf-date").max = todayStr();
   syncPfDateDisplay();
   document.getElementById("pf-practice").value = finding.practice_name || "";
   document.getElementById("pf-specialty").value = finding.specialty_name || "";
   document.getElementById("pf-ca").value = finding.ca_name || "";
   const ptEl = document.getElementById("pf-project-type");
   if (ptEl) ptEl.value = finding.project_type || "";
+  document.getElementById("pf-modal").style.display = "flex";
 }

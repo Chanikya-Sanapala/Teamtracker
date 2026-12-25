@@ -80,10 +80,21 @@ function buildHome() {
     +'</button>';
   });
 
-  // Team Lead subsection: replace entire dashboard data with Practice Finding Tracker
+  // Team Lead section: Team Lead Dashboard + Practice Finding Tracker subsection
   if (homeRoleFilter === "Team Lead") {
-    return '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px;">'+roleTabsHtml+'</div>'
-      + (selectedPfPracticeIssues ? buildPfIssuesPage() : buildPractiseFindings());
+    const isDash = tlSubView !== "pf";
+    const subTabsHtml = '<div style="display:flex;align-items:center;gap:6px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid #1E293B;flex-wrap:wrap;">'
+      + '<button onclick="switchTeamLeadSubView(\'dashboard\')" style="padding:7px 14px;border-radius:7px;border:1px solid '+(isDash?'#3B82F6':'#334155')+';background:'+(isDash?'#3B82F6':'#0F172A')+';color:'+(isDash?'#fff':'#94A3B8')+';font-size:12px;font-weight:'+(isDash?'700':'500')+';cursor:pointer;">📊 Team Lead Dashboard</button>'
+      + '<button onclick="switchTeamLeadSubView(\'pf\')" style="padding:7px 14px;border-radius:7px;border:1px solid '+(!isDash?'#3B82F6':'#334155')+';background:'+(!isDash?'#3B82F6':'#0F172A')+';color:'+(!isDash?'#fff':'#94A3B8')+';font-size:12px;font-weight:'+(!isDash?'700':'500')+';cursor:pointer;">🔍 Practice Finding Tracker'
+        + ' <span style="background:'+(!isDash?'#FFFFFF33':'#1E293B')+';color:'+(!isDash?'#fff':'#60A5FA')+';border-radius:10px;padding:1px 7px;font-size:10px;font-weight:700;margin-left:4px;">'+practiseFindings.length+'</span>'
+      + '</button>'
+    + '</div>';
+
+    return '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;">'+roleTabsHtml+'</div>'
+      + subTabsHtml
+      + (isDash
+        ? buildTeamLeadDashboard()
+        : (selectedPfPracticeIssues ? buildPfIssuesPage() : buildPractiseFindings()));
   }
 
   out += '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px;">'+roleTabsHtml+'</div>'

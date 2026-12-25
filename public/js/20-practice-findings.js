@@ -230,6 +230,153 @@ function setPfDateFromPicker(value) {
   if (text) text.value = formatMMDDYYYY(value);
 }
 
+function buildTeamLeadDashboard() {
+  _ensurePfRequestsLoaded();
+  const isLead = pfIsLeadOrManager();
+  const total = practiseFindings.length;
+  const newProjCount = practiseFindings.filter(p => p.project_type === "New Project").length;
+  const existingProjCount = practiseFindings.filter(p => p.project_type === "Existing Project").length;
+  const pfNames = new Set(practiseFindings.map(p => (p.practice_name || "").trim().toLowerCase()));
+  const openIssuesCnt = issues.filter(i => i.status === "In Progress" && pfNames.has((i.practice_name || "").trim().toLowerCase())).length;
+  const pendingReqCnt = pfAccessRequests.filter(r => r.status === "pending").length;
+
+  // Specialty counts (live from practiseFindings)
+  const specOrder = ["ENT", "OBGYN", "Cardiology", "Orthopedic", "Dermatology"];
+  const specColors = {
+    ENT: "#3B82F6",
+    OBGYN: "#EC4899",
+    Cardiology: "#EF4444",
+    Orthopedic: "#F59E0B",
+    Dermatology: "#10B981",
+  };
+  const specCounts = {};
+  practiseFindings.forEach(p => {
+    const s = p.specialty_name || "Other";
+    specCounts[s] = (specCounts[s] || 0) + 1;
+  });
+  const allSpecs = [...new Set([...specOrder, ...Object.keys(specCounts)])];
+
+  let out = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px;">'
+    + '<div>'
+      + '<div style="font-size:20px;font-weight:800;color:#F8FAFC;">🧭 Team Lead Dashboard</div>'
+      + '<div style="font-size:11px;color:#64748B;margin-top:2px;">Live overview — automatically updates whenever a practice finding is logged or edited</div>'
+    + '</div>'
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap;">'
+      + '<button onclick="switchTeamLeadSubView(\'pf\')" style="background:#1E293B;border:1px solid #334155;border-radius:8px;padding:9px 14px;color:#E2E8F0;font-size:12px;font-weight:700;cursor:pointer;">Open Practice Finding Tracker →</button>'
+      + (isLead
+        ? '<button onclick="openPfModal()" style="background:#3B82F6;border:none;border-radius:8px;padding:9px 16px;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">+ Log New Practice Finding</button>'
+        : '')
+    + '</div>'
+  + '</div>';
+
+  // Live KPI strip
+  out += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-bottom:16px;">'
+    + '<div class="scard" style="cursor:pointer;" onclick="switchTeamLeadSubView(\'pf\')"><div class="sl">Total Practices</div><div class="sv" style="color:#3B82F6;">' + total + '</div><div class="ss">live from tracker</div></div>'
+    + '<div class="scard"><div class="sl">New Projects</div><div class="sv" style="color:#10B981;">' + newProjCount + '</div><div class="ss">type: New Project</div></div>'
+    + '<div class="scard"><div class="sl">Existing Projects</div><div class="sv" style="color:#60A5FA;">' + existingProjCount + '</div><div class="ss">type: Existing Project</div></div>'
+    + '<div class="scard"><div class="sl">Open Issues</div><div class="sv" style="color:' + (openIssuesCnt > 0 ? '#F59E0B' : '#10B981') + ';">' + openIssuesCnt + '</div><div class="ss">across tracked practices</div></div>'
+    + '<div class="scard" style="cursor:pointer;" onclick="switchTeamLeadSubView(\'pf\')"><div class="sl">Pending Requests</div><div class="sv" style="color:' + (pendingReqCnt > 0 ? '#F59E0B' : '#64748B') + ';">' + pendingReqCnt + '</div><div class="ss">from Associates</div></div>'
+  + '</div>';
+
+  // Pending Associate Access Requests (also visible right on TL Dashboard!)
+  out += buildPfAccessRequestsPanel();
+
+  // Breakdown grid: Specialties + Project Types
+  out += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:16px;">'
+    + '<div class="card">'
+      + '<div class="ctitle" style="margin-bottom:10px;">🏥 Practices by Specialty</div>'
+      + allSpecs.map(spec => {
+          const cnt = specCounts[spec] || 0;
+          const pct = total > 0 ? Math.round((cnt / total) * 100) : 0;
+          const col = specColors[spec] || "#64748B";
+          return '<div style="margin-bottom:9px;">'
+            + '<div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;">'
+              + '<span style="color:#E2E8F0;font-weight:600;">' + htmlSafe(spec) + '</span>'
+              + '<span style="color:' + col + ';font-weight:700;">' + cnt + ' (' + pct + '%)</span>'
+            + '</div>'
+            + '<div style="height:6px;background:#0F172A;border-radius:4px;overflow:hidden;">'
+              + '<div style="height:100%;width:' + pct + '%;background:' + col + ';border-radius:4px;transition:width 0.3s;"></div>'
+            + '</div>'
+          + '</div>';
+        }).join("")
+    + '</div>'
+    + '<div class="card">'
+      + '<div class="ctitle" style="margin-bottom:10px;">📁 Project Type Breakdown</div>'
+      + [
+          { label: "New Project", cnt: newProjCount, color: "#10B981" },
+          { label: "Existing Project", cnt: existingProjCount, color: "#3B82F6" },
+        ].map(pt => {
+          const pct = total > 0 ? Math.round((pt.cnt / total) * 100) : 0;
+          return '<div style="background:#0F172A;border:1px solid ' + pt.color + '33;border-left:3px solid ' + pt.color + ';border-radius:8px;padding:12px;margin-bottom:10px;">'
+            + '<div style="display:flex;align-items:center;justify-content:space-between;">'
+              + '<span style="font-size:12px;font-weight:700;color:#F8FAFC;">' + pt.label + '</span>'
+              + '<span style="font-size:18px;font-weight:800;color:' + pt.color + ';">' + pt.cnt + '</span>'
+            + '</div>'
+            + '<div style="height:5px;background:#1E293B;border-radius:3px;overflow:hidden;margin-top:8px;">'
+              + '<div style="height:100%;width:' + pct + '%;background:' + pt.color + ';border-radius:3px;"></div>'
+            + '</div>'
+            + '<div style="font-size:10px;color:#64748B;margin-top:4px;">' + pct + '% of total practices</div>'
+          + '</div>';
+        }).join("")
+    + '</div>'
+  + '</div>';
+
+  // Live Recent Practice Updates table
+  const recent = [...practiseFindings]
+    .sort((a, b) => String(b.updated_at || b.created_at || b.finding_date || "").localeCompare(String(a.updated_at || a.created_at || a.finding_date || "")))
+    .slice(0, 10);
+
+  out += '<div class="card">'
+    + '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px;">'
+      + '<div class="ctitle" style="margin-bottom:0;">🔄 Live Practice Findings Updates (' + recent.length + ' of ' + total + ')</div>'
+      + '<button onclick="switchTeamLeadSubView(\'pf\')" class="qbtn">View All in Tracker →</button>'
+    + '</div>';
+
+  if (!recent.length) {
+    out += '<div class="empty" style="padding:28px 0;">No practice findings logged yet' + (isLead ? ' — click <b>+ Log New Practice Finding</b> to populate this dashboard.' : '.') + '</div>';
+  } else {
+    out += '<div style="overflow-x:auto;">'
+      + '<table style="width:100%;border-collapse:collapse;font-size:11px;">'
+        + '<thead><tr style="border-bottom:1px solid #334155;color:#64748B;text-transform:uppercase;font-size:9px;letter-spacing:0.8px;text-align:left;">'
+          + '<th style="padding:8px 8px;">Practice</th>'
+          + '<th style="padding:8px 8px;">Project Type</th>'
+          + '<th style="padding:8px 8px;">Specialty</th>'
+          + '<th style="padding:8px 8px;">CA Name</th>'
+          + '<th style="padding:8px 8px;">Start Date</th>'
+          + '<th style="padding:8px 8px;">Logged By</th>'
+          + '<th style="padding:8px 8px;">Open Issues</th>'
+          + '<th style="padding:8px 8px;text-align:right;">Action</th>'
+        + '</tr></thead><tbody>'
+        + recent.map(f => {
+            const pKey = (f.practice_name || "").trim().toLowerCase();
+            const openCnt = issues.filter(i => i.status === "In Progress" && (i.practice_name || "").trim().toLowerCase() === pKey).length;
+            const pType = f.project_type || "—";
+            const ptCol = pType === "New Project" ? "#10B981" : pType === "Existing Project" ? "#60A5FA" : "#64748B";
+            const canView = pfCanView(f);
+            const canEdit = pfCanEdit(f);
+            return '<tr style="border-bottom:1px solid #1E293B;">'
+              + '<td style="padding:9px 8px;color:#F8FAFC;font-weight:700;">' + htmlSafe(f.practice_name || "") + '</td>'
+              + '<td style="padding:9px 8px;"><span style="background:' + ptCol + '22;color:' + ptCol + ';border-radius:4px;padding:2px 7px;font-size:9px;font-weight:700;">' + htmlSafe(pType) + '</span></td>'
+              + '<td style="padding:9px 8px;color:#F59E0B;font-weight:600;">' + htmlSafe(f.specialty_name || "—") + '</td>'
+              + '<td style="padding:9px 8px;color:#E2E8F0;">' + htmlSafe(f.ca_name || "—") + '</td>'
+              + '<td style="padding:9px 8px;color:#94A3B8;">' + formatMMDDYYYY(f.finding_date) + '</td>'
+              + '<td style="padding:9px 8px;color:#94A3B8;">' + htmlSafe(f.employee || "—") + '</td>'
+              + '<td style="padding:9px 8px;color:' + (openCnt > 0 ? '#F59E0B' : '#64748B') + ';font-weight:700;">' + openCnt + '</td>'
+              + '<td style="padding:9px 8px;text-align:right;white-space:nowrap;">'
+                + (canView
+                  ? '<button onclick="openPfDetail(' + f.id + ')" style="background:none;border:none;color:#94A3B8;font-size:10px;font-weight:700;cursor:pointer;padding:2px 5px;">View</button>'
+                    + (canEdit ? '<button onclick="editPf(' + f.id + ')" style="background:none;border:none;color:#60A5FA;font-size:10px;font-weight:700;cursor:pointer;padding:2px 5px;">Edit</button>' : '')
+                  : '<button onclick="openPfRequestModal(' + f.id + ',\'view_edit\')" style="background:#3B82F622;border:1px solid #3B82F655;border-radius:5px;color:#60A5FA;font-size:10px;font-weight:700;cursor:pointer;padding:2px 7px;">🔒 Request</button>')
+              + '</td>'
+            + '</tr>';
+          }).join("")
+        + '</tbody></table>'
+      + '</div>';
+  }
+  out += '</div>';
+  return out;
+}
+
 function buildPractiseFindings() {
   _ensurePfRequestsLoaded();
   const isLead = pfIsLeadOrManager();

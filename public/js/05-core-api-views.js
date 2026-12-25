@@ -240,11 +240,18 @@ function switchHomeRole(role) {
   selectedPfPracticeIssues = "";
   switchView("home");
 }
+function switchTeamLeadSubView(sub) {
+  homeRoleFilter = "Team Lead";
+  tlSubView = sub === "pf" ? "pf" : "dashboard";
+  if (tlSubView === "dashboard") selectedPfPracticeIssues = "";
+  switchView("home");
+}
 function _updateHomeNavHighlights(isHome) {
   const map = {
     "nav-home":           isHome && homeRoleFilter === "all",
     "nav-home-manager":   isHome && homeRoleFilter === "Manager",
-    "nav-home-teamlead":  isHome && homeRoleFilter === "Team Lead",
+    "nav-home-teamlead":  isHome && homeRoleFilter === "Team Lead" && tlSubView === "dashboard",
+    "nav-home-tl-pf":     isHome && homeRoleFilter === "Team Lead" && tlSubView === "pf",
     "nav-home-associate": isHome && homeRoleFilter === "Associate",
   };
   Object.keys(map).forEach(id => {

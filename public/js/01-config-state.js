@@ -1,5 +1,17 @@
-const SB_URL = "https://hjmbsakopcnbnqppvzdo.supabase.co";
-const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhqbWJzYWtvcGNuYm5xcHB2emRvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzM4Mjg5MTMsImV4cCI6MjA4OTQwNDkxM30.ZKYB5gMu9zqo4tXz4iPdjmJADhoqVvBt2uG8JAcOCmI";
+// Loaded dynamically from GET /api/config so no keys are hardcoded in Git.
+let SB_URL = "";
+let SB_KEY = "";
+
+async function loadPublicConfig() {
+  if (SB_URL && SB_KEY) return;
+  const resp = await fetch("/api/config");
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok || !data.url || !data.anonKey) {
+    throw new Error(data.error || "Failed to load /api/config");
+  }
+  SB_URL = data.url;
+  SB_KEY = data.anonKey;
+}
 
 const TASKS = [
   { id:"mcs",      label:"MCS Bucket Review",        color:"#3B82F6", icon:"📋", mode:"count", target:30 },

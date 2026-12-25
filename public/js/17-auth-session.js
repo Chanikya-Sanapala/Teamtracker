@@ -143,6 +143,7 @@ function initSessionWatcher() {
 async function bootApp() {
   document.getElementById("loading-screen").style.display = "flex";
   try {
+    await loadPublicConfig();
     await loadAll();
     lastFingerprint = dataFingerprint();
     document.getElementById("loading-screen").style.display = "none";
